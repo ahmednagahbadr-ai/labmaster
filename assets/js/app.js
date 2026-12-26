@@ -12,22 +12,36 @@ const $app = document.getElementById('app');
 const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- video facade -> in-site embed ---------- */
+/* فيديوهات مستضافة داخل الموقع نفسه (بدون يوتيوب) — مرخصة من Wikimedia Commons */
+const SELF_HOSTED={
+ 'LC9LABPts7M':{src:'assets/videos/venipuncture-hmsb.webm', poster:'assets/images/phlebotomy.jpg', credit:'المصدر والترخيص: Wikimedia Commons — HMSB Venipuncture Skill Demonstration (Public Domain)', creditUrl:'https://commons.wikimedia.org/wiki/File:HMSB_Venipuncture_-_Skill_Demonstration.webm'},
+ 'OYPB0iiJI1M':{src:'assets/videos/venipuncture-bd.webm', poster:'assets/images/order-draw-hands.jpg', credit:'المصدر والترخيص: Wikimedia Commons — BD Vacutainer venipuncture (CC BY-SA 4.0)', creditUrl:'https://commons.wikimedia.org/wiki/File:Video_of_venipuncture_(blood_draw_or_collection)_using_the_BD_Vacutainer_product..webm'}
+};
 function videoCard(v, title, sub){
   const vid = typeof v==='string'? v : v.id;
   const t = title || (typeof v==='object'? v.title:'');
   return `<div class="video-facade" data-vid="${vid}" data-title="${esc(t)}" role="button" tabindex="0" title="شغّل الفيديو داخل الموقع">
     <img loading="lazy" src="https://i.ytimg.com/vi/${vid}/hqdefault.jpg" alt="${esc(t)}" onerror="this.parentElement.style.background='#0b2a4a';this.remove()">
     <div class="play"><span>▶</span></div>
-    <div class="vtitle">${esc(t)}${sub?`<div style="font-weight:400;font-size:12.5px;opacity:.85">${esc(sub)}</div>`:''}</div>
+    <div class="vtitle">${esc(t)}${(sub||SELF_HOSTED[vid])?`<div style="font-weight:400;font-size:12.5px;opacity:.9">${esc(sub||'')}${SELF_HOSTED[vid]?' 🎬 داخل الموقع — بدون يوتيوب':''}</div>`:''}</div>
   </div>`;
 }
 function openVideoModal(vid,title){
   const m=document.getElementById('videoModal');
   if(!m) return;
-  document.getElementById('videoModalWrap').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0&modestbranding=1" title="${esc(title||'Video')}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
-  document.getElementById('videoModalTitle').textContent=title||'';
+  const local=SELF_HOSTED[vid];
+  const wrapEl=document.getElementById('videoModalWrap');
+  if(local){
+    wrapEl.innerHTML=`<video controls autoplay playsinline preload="metadata" poster="${local.poster}" style="width:100%;height:100%;display:block;background:#000"><source src="${local.src}" type="video/webm">متصفحك لا يدعم تشغيل الفيديو المدمج — جرّب متصفحًا أحدث.</video>`;
+  }else{
+    wrapEl.innerHTML=`<iframe src="https://www.youtube.com/embed/${vid}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="${esc(title||'Video')}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  }
+  document.getElementById('videoModalTitle').textContent=(title||'')+(local?' — تشغيل داخل الموقع':'');
   const fb=document.getElementById('videoModalFallback');
-  if(fb) fb.href=`https://www.youtube.com/watch?v=${vid}`;
+  if(fb){
+    if(local){ fb.href=local.creditUrl; fb.textContent=local.credit+' ↗'; }
+    else{ fb.href=`https://www.youtube.com/watch?v=${vid}`; fb.textContent='لو لم يعمل المشغل المدمج لأي سبب، افتح على يوتيوب ↗'; }
+  }
   m.classList.add('open');
   m.setAttribute('aria-hidden','false');
   document.body.style.overflow='hidden';
