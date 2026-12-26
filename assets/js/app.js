@@ -143,14 +143,13 @@ function renderHome(){
         <form class="hero-search" id="heroSearch"><input id="heroQ" placeholder="ابحث وانت بتكتب… جرّب C ثم CB ثم CBC" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" data-gramm="false"><button type="submit">ابحث</button></form>
         <div class="search-suggest" id="heroSuggest"></div>
       </div>
-      <div class="hero-tags">${['CBC','وظائف الكبد','سكر صائم','β-hCG','مزرعة بول','PSA'].map(x=>`<button type="button" data-tag="${x}">${x}</button>`).join('')}</div>
+      <div class="hero-tags">${[['CBC','cbc'],['وظائف الكبد','lft'],['سكر صائم','fbs'],['β-hCG','beta-hcg'],['مزرعة بول','urine-culture'],['PSA','psa']].map(([x,id])=>`<a href="#test/${id}" title="افتح شرح ${x} مباشرة">${x} ←</a>`).join('')}</div>
       <div class="hero-stats">
         <div><b>${TESTS_ALL.length}+</b><span>تحليلًا كاملًا</span></div>
         <div><b>10</b><span>أقسام معمل</span></div>
         <div><b>19</b><span>شرط تحليل</span></div>
         <div><b>${(typeof VIDEOS!=='undefined'?VIDEOS.length:0)}+</b><span>فيديو مضمّن</span></div>
       </div>
-      <p style="margin:14px 0 0;color:#cfe8ec;font-size:14px">✦ إعداد وتطوير: <strong style="color:#63cbe0" dir="ltr">Ahmed Nagah</strong></p>
     </div>
     <figure class="hero-img" style="margin:0">${imgOrFallback('assets/images/hero-lab.jpg','إيدين بجوانت تحمل رف أنابيب دم ملونة على جهاز التحليل الآلي')}<figcaption style="background:rgba(11,42,74,.82);color:#cfe8ec;font-size:12px;padding:7px 14px;text-align:center">تحميل أنابيب عينات الدم على جهاز التحليل الآلي — صورة حقيقية Wikimedia Commons</figcaption></figure>
   </div></section>
