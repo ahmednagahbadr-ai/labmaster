@@ -20,6 +20,7 @@
 صور حقيقية من الإنترنت (Wikimedia Commons — بدون توليد صور) داخل `assets/images/`:
 - `hero-lab.jpg` — فنية معمل بأنابيب وأجهزة وثلاجات حيوية (الصفحة الرئيسية) — *Clinical Pathology Blood Testing Laboratory*
 - `tubes-butterfly.jpg` — طقم Vacutainer بإبرة فراشة وحامل أنبوبة (صفحة السحب) — *Vacutainer with blood collection tube*
+- `order-draw-hands.jpg` — إيدين بجوانت أثناء سحب الدم بأنابيب ملونة (قسم ترتيب السحب بدل الرسوم التوضيحية) — *Blood donation test tubes*
 - `blood-tubes-basket.jpg` — أنابيب EDTA بنفسجية وذهبية في سلة معمل (دليل الأنابيب)
 - `cbc-tube.jpg` — أنبوبة CBC بنفسجية بيد فني فوق تقرير صورة دم (صفحة CBC) — *Complete blood count and differential*
 - `phlebotomy-students.jpg` — طلبة يتدربون على السحب (دليل الأنابيب)

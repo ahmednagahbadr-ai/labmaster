@@ -153,7 +153,8 @@ function renderHome(){
     <div class="card">
       <h3>🩸 ترتيب سحب الأنابيب — Order of Draw</h3>
       <p>الخطأ الأشهر للمبتدئ: سحب بنفسجي قبل سيترات يلوث التجلط بـEDTA. اتعلم الترتيب مرة واحدة:</p>
-      <div class="tube-row" style="margin-top:14px">${ORDER_OF_DRAW.map(t=>`<div class="tube"><div class="ord">${t.n}</div><div class="cap" style="background:${t.hex}"></div><div class="body" style="--fill:${55+t.n*6}%;height:86px"></div><div class="tname">${t.name}</div></div>`).join('')}</div>
+      <div class="img-frame" style="margin-top:14px"><img loading="lazy" src="assets/images/order-draw-hands.jpg" alt="سحب الدم بأنابيب ملونة الأغطية بإيدين بجوانت" style="width:100%;height:185px;object-fit:cover;object-position:center 35%" onerror="this.style.display='none'"><p class="caption">أنابيب السحب الحقيقية — لون الغطاء يدل على المادة المضافة</p></div>
+      <div class="order-steps" style="grid-template-columns:repeat(3,1fr);margin-top:10px">${ORDER_OF_DRAW.map(t=>`<div class="order-step" style="--cap:${t.hex};--cap-t:${['#9b6dd6','#27ae60','#c0392b','#333333'].includes(t.hex)?'#fff':'#0b2a4a'}"><span class="order-num">${t.n}</span><span><strong dir="ltr">${t.name}</strong><small>${t.ar}</small></span></div>`).join('')}</div>
       <p style="margin-top:10px"><a class="btn" href="#phlebotomy">دليل السحب الكامل</a></p>
     </div>
     <div class="card">
@@ -346,7 +347,11 @@ function renderPhlebotomy(){
 
     <div class="block" style="margin-top:18px"><h2>🧭 ترتيب السحب الرسمي Order of Draw</h2>
       <p style="color:var(--muted)">السبب: بقايا مادة أنبوبة سابقة تنتقل عبر الإبرة للأنبوبة التالية. السيترات (المجلطات) تُسحب قبل EDTA حتى لا يلوث الأخير الكالسيوم، والبنفسجي قبل الرمادي (الفلورايد لا يتداخل CBC). مزرعة الدم دائمًا أولًا لتعقيمها.</p>
-      <div class="tube-row">${(typeof ORDER_OF_DRAW!=='undefined'?ORDER_OF_DRAW:[]).map(t=>`<div class="tube"><div class="ord">${t.n}</div><div class="cap" style="background:${t.hex}"></div><div class="body" style="--fill:${50+t.n*7}%"></div><div class="tname" dir="ltr">${t.name}</div><div class="tname">${t.ar}</div></div>`).join('')}</div>
+      <div class="img-frame" style="max-width:920px;margin:16px auto 4px">
+        <img loading="lazy" src="assets/images/order-draw-hands.jpg" alt="إيدين بجوانت تمسكان أنابيب سحب دم أثناء السحب" style="width:100%;height:380px;object-fit:cover;object-position:center 38%" onerror="this.style.display='none'">
+        <p class="caption">سحب فعلي بأنابيب Vacutainer ملونة الأغطية — لاحظ اختلاف ألوان الأغطية حسب الأنبوبة (صورة حقيقية: Blood donation test tubes — Wikimedia Commons)</p>
+      </div>
+      <div class="order-steps">${(typeof ORDER_OF_DRAW!=='undefined'?ORDER_OF_DRAW:[]).map(t=>`<div class="order-step" style="--cap:${t.hex};--cap-t:${['#9b6dd6','#27ae60','#c0392b','#333333'].includes(t.hex)?'#fff':'#0b2a4a'}"><span class="order-num">${t.n}</span><span><strong dir="ltr">${t.name}</strong><small>${t.ar}</small></span></div>`).join('')}</div>
       <div class="warn-box" style="margin:16px 0 0"><h2>قاعدة العقل</h2><p style="margin:0">لو سحبت سرنجة وملأت الأنابيب منها: املأ مزرعة الدم ثم <strong>السيترات</strong>؟ لا — الترتيب نفسه مع السرنجة: سيترات ← سيرم ← هيبارين ← EDTA ← رمادي، وتجنب الحقن العنيف الذي يكسر الكريات. ولو عندك أنبوبة EDTA واحدة لـCBC وسيترات لـPT: اجعل السيترات أولًا دائمًا.</p></div>
     </div>
 
