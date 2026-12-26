@@ -109,7 +109,7 @@ function renderHome(){
       <h1>التحاليل الطبية… <span class="hl">من أول سحبة</span> لحد ما تفهم النتيجة</h1>
       <p>شرح عملي بالعربي مع المصطلح الإنجليزي: السحب والأنابيب، شغل المعمل خطوة بخطوة، شروط كل تحليل، قراءة النتيجة والـPattern، نوتس ذهبية وفيديو داخل الموقع لكل تحليل.</p>
       <div class="search-wrap hero-search-wrap">
-        <form class="hero-search" id="heroSearch"><input id="heroQ" placeholder="ابحث وانت بتكتب… جرّب C ثم CB ثم CBC" autocomplete="off"><button type="submit">ابحث</button></form>
+        <form class="hero-search" id="heroSearch"><input id="heroQ" placeholder="ابحث وانت بتكتب… جرّب C ثم CB ثم CBC" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" data-gramm="false"><button type="submit">ابحث</button></form>
         <div class="search-suggest" id="heroSuggest"></div>
       </div>
       <div class="hero-tags">${['CBC','وظائف الكبد','سكر صائم','β-hCG','مزرعة بول','PSA'].map(x=>`<button type="button" data-tag="${x}">${x}</button>`).join('')}</div>
@@ -200,7 +200,7 @@ function renderTests(){
   $app.innerHTML=`<section class="section"><div class="container">
     <div class="section-head"><span class="kicker">قاعدة التحاليل</span><h2>كل التحاليل من السحب للنتيجة</h2><p>ابحث بالعربي أو الإنجليزي أو الاختصار (CBC، LFT، β-hCG…). كل تحليل: العينة والأنبوبة، السحب، طريقة المعمل، القيم الطبيعية، تفسير العالي والواطي والـPattern، نوتس، حالة وسؤال وفيديو.</p></div>
     <div class="toolbar">
-      <div class="search-wrap" style="flex:1;min-width:230px"><input type="search" id="tq" style="width:100%" placeholder="🔍 ابحث وانت بتكتب… C ← CB ← CBC" value="${esc(q0)}" autocomplete="off"><div class="search-suggest" id="testsSuggest"></div></div>
+      <div class="search-wrap" style="flex:1;min-width:230px"><input type="search" id="tq" style="width:100%" placeholder="🔍 ابحث وانت بتكتب… C ← CB ← CBC" value="${esc(q0)}" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" data-gramm="false"><div class="search-suggest" id="testsSuggest"></div></div>
       <div class="filter-btns" id="deptBtns">
         <button data-dept="all" class="${dept0==='all'?'on':''}">الكل</button>
         ${(typeof DEPARTMENTS!=='undefined'?DEPARTMENTS:[]).map(d=>`<button data-dept="${d.key}" class="${dept0===d.key?'on':''}">${d.ar}</button>`).join('')}
