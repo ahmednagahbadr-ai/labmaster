@@ -21,12 +21,29 @@ function videoCard(v, title, sub){
     <div class="vtitle">${esc(t)}${sub?`<div style="font-weight:400;font-size:12.5px;opacity:.85">${esc(sub)}</div>`:''}</div>
   </div>`;
 }
+function openVideoModal(vid,title){
+  const m=document.getElementById('videoModal');
+  if(!m) return;
+  document.getElementById('videoModalWrap').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0&modestbranding=1" title="${esc(title||'Video')}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  document.getElementById('videoModalTitle').textContent=title||'';
+  const fb=document.getElementById('videoModalFallback');
+  if(fb) fb.href=`https://www.youtube.com/watch?v=${vid}`;
+  m.classList.add('open');
+  m.setAttribute('aria-hidden','false');
+  document.body.style.overflow='hidden';
+  document.querySelector('.video-close')?.focus();
+}
+function closeVideoModal(){
+  const m=document.getElementById('videoModal');
+  if(!m) return;
+  m.classList.remove('open');
+  m.setAttribute('aria-hidden','true');
+  document.getElementById('videoModalWrap').innerHTML='';
+  document.body.style.overflow='';
+}
 function bindVideos(scope=document){
   scope.querySelectorAll('.video-facade').forEach(el=>{
-    const play=()=>{
-      const vid=el.dataset.vid;
-      el.outerHTML=`<div class="video-wrap"><iframe src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0" title="${esc(el.dataset.title||'Video')}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
-    };
+    const play=()=>openVideoModal(el.dataset.vid, el.dataset.title);
     el.addEventListener('click',play);
     el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}});
   });
@@ -121,7 +138,7 @@ function renderHome(){
       </div>
       <p style="margin:14px 0 0;color:#cfe8ec;font-size:14px">✦ إعداد وتطوير: <strong style="color:#ffd84d" dir="ltr">Ahmed Nagah</strong></p>
     </div>
-    <figure class="hero-img" style="margin:0">${imgOrFallback('assets/images/hero-lab.jpg','متدربون في معمل التحاليل حول المجاهر والأجهزة')}<figcaption style="background:rgba(11,42,74,.82);color:#cfe8ec;font-size:12px;padding:7px 14px;text-align:center">تدريب عملي على المجاهر داخل معمل التحاليل — صورة حقيقية Wikimedia Commons</figcaption></figure>
+    <figure class="hero-img" style="margin:0">${imgOrFallback('assets/images/hero-lab.jpg','إيدين بجوانت تحمل رف أنابيب دم ملونة على جهاز التحليل الآلي')}<figcaption style="background:rgba(11,42,74,.82);color:#cfe8ec;font-size:12px;padding:7px 14px;text-align:center">تحميل أنابيب عينات الدم على جهاز التحليل الآلي — صورة حقيقية Wikimedia Commons</figcaption></figure>
   </div></section>
 
   <section class="section"><div class="container">
@@ -869,5 +886,7 @@ document.getElementById('headSearchForm')?.addEventListener('submit',e=>{
   const q=document.getElementById('headQ').value.trim();
   if(q) location.hash='#tests?q='+encodeURIComponent(q);
 });
+document.querySelectorAll('[data-close-video]').forEach(el=>el.addEventListener('click',closeVideoModal));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeVideoModal();});
 window.addEventListener('hashchange',router);
 router();

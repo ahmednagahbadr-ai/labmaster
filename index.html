@@ -38,10 +38,6 @@
         <small>التحاليل الطبية · <span dir="ltr">Ahmed Nagah</span></small>
       </span>
     </a>
-    <form class="search-wrap head-search" id="headSearchForm">
-      <input id="headQ" type="search" placeholder="🔍 ابحث عن تحليل… C · CB · CBC" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" data-gramm="false" aria-label="بحث شامل في التحاليل">
-      <div class="search-suggest" id="headSuggest"></div>
-    </form>
     <button class="menu-btn" id="menuBtn" aria-label="القائمة">☰</button>
     <nav id="mainNav" class="main-nav">
       <a href="#home" data-nav="home">الرئيسية</a>
@@ -52,6 +48,10 @@
       <a href="#videos" data-nav="videos">الفيديوهات</a>
       <a href="#results" data-nav="results">قراءة النتائج</a>
     </nav>
+    <form class="search-wrap head-search" id="headSearchForm">
+      <input id="headQ" type="search" placeholder="🔍 ابحث… C · CB · CBC" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" data-gramm="false" aria-label="بحث شامل في التحاليل">
+      <div class="search-suggest" id="headSuggest"></div>
+    </form>
   </div>
 </header>
 
@@ -84,6 +84,17 @@
   </div>
   <div class="container copyright">© LabMaster — التحاليل الطبية من السحب للنتيجة · صور حقيقية من Wikimedia Commons · فيديوهات تعليمية مضمّنة داخل الموقع</div>
 </footer>
+
+<!-- مشغل فيديو منبثق داخل الموقع -->
+<div id="videoModal" class="video-modal" aria-hidden="true" role="dialog" aria-label="مشغل الفيديو">
+  <div class="video-modal-backdrop" data-close-video></div>
+  <div class="video-modal-box">
+    <button class="video-close" data-close-video aria-label="إغلاق المشغل">✕</button>
+    <div class="video-wrap" id="videoModalWrap"></div>
+    <p class="video-modal-title" id="videoModalTitle"></p>
+    <a class="video-modal-fallback" id="videoModalFallback" href="#" target="_blank" rel="noopener">لو لم يعمل المشغل المدمج لأي سبب، افتح على يوتيوب ↗</a>
+  </div>
+</div>
 
 <!-- شريط التواصل الجانبي — بنفس طريقة موقع تربة (Turba) -->
 <nav class="social-rail" aria-label="تواصل مع Ahmed Nagah">
