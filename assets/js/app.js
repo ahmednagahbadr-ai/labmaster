@@ -303,9 +303,9 @@ function buildReport(t){
   const C=(RI&&RI.comments)||{};
   const comments=[];
   if(C.high) comments.push({label:'تعليق ارتفاع',text:C.high});
-  else if(t.high&&t.high.length) comments.push({label:'تعليق ارتفاع',text:`${t.abbr} خارج المجال الأعلى — يُرجى الربط بالحالة السريرية وباقي نتائج البروفايل، والتعليق التفسيري النهائي للطبيب المعالج.`});
+  else if(!RI&&t.high&&t.high.length) comments.push({label:'تعليق ارتفاع',text:`${t.abbr} خارج المجال الأعلى — يُرجى الربط بالحالة السريرية وباقي نتائج البروفايل، والتعليق التفسيري النهائي للطبيب المعالج.`});
   if(C.low) comments.push({label:'تعليق انخفاض',text:C.low});
-  else if(t.low&&t.low.length) comments.push({label:'تعليق انخفاض',text:`${t.abbr} دون المجال المرجعي — يُرجى الربط بالحالة السريرية وباقي نتائج البروفايل، والتعليق التفسيري النهائي للطبيب المعالج.`});
+  else if(!RI&&t.low&&t.low.length) comments.push({label:'تعليق انخفاض',text:`${t.abbr} دون المجال المرجعي — يُرجى الربط بالحالة السريرية وباقي نتائج البروفايل، والتعليق التفسيري النهائي للطبيب المعالج.`});
   comments.push({label:'تبليغ قيمة حرجة',text:C.critical||`قيمة حرجة (${t.abbr}): تم إبلاغ الطبيب المعالج هاتفيًا في الساعة ____ واستلمها د. ____ (سجّل الاسم والوقت في سجل التبليغ).`});
   if(C.note) comments.push({label:'ملحوظة تقرير',text:C.note});
   if(C.reject) comments.push({label:'رفض عينة / إعادة سحب',text:C.reject});
