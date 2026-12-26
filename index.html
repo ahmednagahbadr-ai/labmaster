@@ -13,16 +13,29 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Cairo:wght@600;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230e7c7b'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>L</text></svg>">
+<meta name="author" content="Ahmed Nagah">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%230e7c7b'/><stop offset='1' stop-color='%230b2a4a'/></linearGradient></defs><rect width='100' height='100' rx='24' fill='url(%23g)'/><text x='38' y='66' font-size='44' text-anchor='middle' fill='white' font-family='Arial' font-weight='900'>A</text><text x='64' y='66' font-size='44' text-anchor='middle' fill='%23ffd84d' font-family='Arial' font-weight='900'>N</text></svg>">
 </head>
 <body>
 <header class="topbar">
   <div class="container nav-wrap">
-    <a class="brand" href="#home">
-      <span class="brand-mark">L</span>
+    <a class="brand" href="#home" aria-label="LabMaster — Ahmed Nagah">
+      <span class="brand-mark" aria-hidden="true">
+        <svg class="brand-svg" viewBox="0 0 64 64" role="img" aria-label="AN">
+          <defs>
+            <linearGradient id="anGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#12908e"/><stop offset="0.55" stop-color="#0e7c7b"/><stop offset="1" stop-color="#0b2a4a"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="16" fill="url(#anGrad)"/>
+          <path d="M10 52 L54 52" stroke="#ffd84d" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+          <text x="23" y="45" text-anchor="middle" font-family="Cairo, Arial, sans-serif" font-weight="900" font-size="30" fill="#ffffff">A</text>
+          <text x="44" y="45" text-anchor="middle" font-family="Cairo, Arial, sans-serif" font-weight="900" font-size="30" fill="#ffd84d">N</text>
+        </svg>
+      </span>
       <span>
         <strong>LabMaster</strong>
-        <small>التحاليل الطبية من السحب للنتيجة</small>
+        <small>التحاليل الطبية · <span dir="ltr">Ahmed Nagah</span></small>
       </span>
     </a>
     <form class="search-wrap head-search" id="headSearchForm">
@@ -49,6 +62,13 @@
     <div>
       <strong>LabMaster — التحاليل الطبية</strong>
       <p>منصة تعليمية عملية: من استقبال العيان وسحب العينة، لحد قراءة النتيجة وتفسير الـPattern. كل تحليل بنفس القالب: العينة والأنبوبة ← السحب ← الشغل في المعمل ← النتيجة وتفسيرها ← نوتس وأخطاء شائعة وفيديو.</p>
+      <p class="owner-line"><span class="owner-an">AN</span> إعداد وتطوير: <strong dir="ltr">Ahmed Nagah</strong></p>
+      <div class="social-inline">
+        <a href="mailto:ahmednagahbadr@gmail.com">✉ الإيميل</a>
+        <a href="https://www.linkedin.com/in/ahmed-nagah-160342373/" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="https://www.facebook.com/ahmed.badr.712714" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://wa.me/201280888527" target="_blank" rel="noopener">واتساب</a>
+      </div>
     </div>
     <div>
       <strong>تنقل سريع</strong>
@@ -64,6 +84,16 @@
   </div>
   <div class="container copyright">© LabMaster — التحاليل الطبية من السحب للنتيجة · صور حقيقية من Wikimedia Commons · فيديوهات تعليمية مضمّنة داخل الموقع</div>
 </footer>
+
+<!-- شريط التواصل الجانبي — بنفس طريقة موقع تربة (Turba) -->
+<nav class="social-rail" aria-label="تواصل مع Ahmed Nagah">
+  <a class="social-logo sl-mail" href="mailto:ahmednagahbadr@gmail.com" aria-label="البريد الإلكتروني: ahmednagahbadr@gmail.com" title="ahmednagahbadr@gmail.com">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+  </a>
+  <a class="social-logo sl-li" href="https://www.linkedin.com/in/ahmed-nagah-160342373/" target="_blank" rel="noopener" aria-label="LinkedIn — Ahmed Nagah" title="LinkedIn">in</a>
+  <a class="social-logo sl-fb" href="https://www.facebook.com/ahmed.badr.712714" target="_blank" rel="noopener" aria-label="Facebook — Ahmed Nagah" title="Facebook">f</a>
+  <a class="social-logo sl-wa" href="https://wa.me/201280888527" target="_blank" rel="noopener" aria-label="واتساب — Ahmed Nagah" title="واتساب">✆</a>
+</nav>
 
 <script src="assets/js/data.js"></script>
 <script src="assets/js/tests-a.js"></script>

@@ -119,8 +119,9 @@ function renderHome(){
         <div><b>19</b><span>شرط تحليل</span></div>
         <div><b>${(typeof VIDEOS!=='undefined'?VIDEOS.length:0)}+</b><span>فيديو مضمّن</span></div>
       </div>
+      <p style="margin:14px 0 0;color:#cfe8ec;font-size:14px">✦ إعداد وتطوير: <strong style="color:#ffd84d" dir="ltr">Ahmed Nagah</strong></p>
     </div>
-    <figure class="hero-img" style="margin:0">${imgOrFallback('assets/images/hero-lab.jpg','فنية معمل تعمل على تحاليل الدم داخل معمل حديث')}<figcaption style="background:rgba(11,42,74,.82);color:#cfe8ec;font-size:12px;padding:7px 14px;text-align:center">داخل المعمل: استلام العينات والأنابيب والثلاجات الحيوية — صورة حقيقية Wikimedia Commons</figcaption></figure>
+    <figure class="hero-img" style="margin:0">${imgOrFallback('assets/images/hero-lab.jpg','متدربون في معمل التحاليل حول المجاهر والأجهزة')}<figcaption style="background:rgba(11,42,74,.82);color:#cfe8ec;font-size:12px;padding:7px 14px;text-align:center">تدريب عملي على المجاهر داخل معمل التحاليل — صورة حقيقية Wikimedia Commons</figcaption></figure>
   </div></section>
 
   <section class="section"><div class="container">
