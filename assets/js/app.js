@@ -274,6 +274,58 @@ function buildTestSteps(t){
   ];
 }
 
+/* ================= أطلس الميكروسكوب: الوصف + الصورة الحقيقية + الاسم ================= */
+function microAtlasBlock(t){
+  const items=(typeof MICRO_ATLAS!=='undefined'?MICRO_ATLAS:[]).filter(m=>m.test===t.id);
+  if(!items.length) return '';
+  return `<div class="block"><h2>🔬 تحت المجهر — الوصف والصورة الحقيقية والاسم العلمي</h2>
+    <p style="color:var(--muted)">ما تراه بعينك على شريحة الميكروسكوب في هذا التحليل: شكله وحجمه ولونه وترتيبه، صورته الحقيقية إن توفرت، واسمه العلمي الدقيق ومعناه الإكلينيكي:</p>
+    <div class="grid grid-2">${items.map(m=>`<div class="card micro-card" style="padding:0;overflow:hidden">
+      ${m.img?`<img loading="lazy" src="${m.img}" alt="${esc(m.ar)} تحت الميكروسكوب" style="width:100%;height:215px;object-fit:cover" onerror="this.remove()">`:''}
+      <div style="padding:16px 18px">
+        <h3 style="margin:0 0 2px">${esc(m.ar)}</h3>
+        <p dir="ltr" style="text-align:right;color:var(--teal);font-weight:700;font-size:13px;margin:0 0 8px">${esc(m.en)}</p>
+        <p><strong>شكله تحت الميكروسكوب:</strong> ${esc(m.look)}</p>
+        <p><strong>اسمه ومعناه:</strong> ${esc(m.meaning)}</p>
+        <p style="font-size:11.5px;color:var(--muted);margin-bottom:0">${m.img?('الصورة الحقيقية: '+esc(m.credit||'Wikimedia Commons')):'وصف مرجعي دقيق للتعرف المجهري — تُستكمل صورته الحقيقية تباعًا.'}</p>
+      </div></div>`).join('')}</div></div>`;
+}
+
+/* ================= كتابة التقرير لكل تحليل ================= */
+function buildReport(t){
+  const RI=(typeof REPORT_INFO!=='undefined'?REPORT_INFO:{})[t.id];
+  let lines;
+  if(RI&&RI.example&&RI.example.length){
+    lines=RI.example.map(r=>({name:r[0],val:r[1],unit:r[2],ref:r[3],flag:r[4]}));
+  }else{
+    lines=t.ref.slice(0,6).map(r=>({name:r[0],val:'________',unit:r[2],ref:r[1],flag:'H / L / —'}));
+  }
+  const C=(RI&&RI.comments)||{};
+  const comments=[];
+  if(C.high) comments.push({label:'تعليق ارتفاع',text:C.high});
+  else if(t.high&&t.high.length) comments.push({label:'تعليق ارتفاع',text:`${t.abbr} خارج المجال الأعلى — يُرجى الربط بالحالة السريرية وباقي نتائج البروفايل، والتعليق التفسيري النهائي للطبيب المعالج.`});
+  if(C.low) comments.push({label:'تعليق انخفاض',text:C.low});
+  else if(t.low&&t.low.length) comments.push({label:'تعليق انخفاض',text:`${t.abbr} دون المجال المرجعي — يُرجى الربط بالحالة السريرية وباقي نتائج البروفايل، والتعليق التفسيري النهائي للطبيب المعالج.`});
+  comments.push({label:'تبليغ قيمة حرجة',text:C.critical||`قيمة حرجة (${t.abbr}): تم إبلاغ الطبيب المعالج هاتفيًا في الساعة ____ واستلمها د. ____ (سجّل الاسم والوقت في سجل التبليغ).`});
+  if(C.note) comments.push({label:'ملحوظة تقرير',text:C.note});
+  if(C.reject) comments.push({label:'رفض عينة / إعادة سحب',text:C.reject});
+  else if(t.pitfalls&&t.pitfalls.length) comments.push({label:'رفض عينة / إعادة سحب',text:`العينة مرفوضة: ${t.pitfalls[0]} — تم إبلاغ الحجز/الطبيب وأُعيد السحب.`});
+  comments.push({label:'سطر الطريقة والعينة',text:`العينة: ${t.sample} — الطريقة: ${String(t.method||'').slice(0,140)}`});
+  return {lines,comments};
+}
+function reportBlock(t){
+  const rep=buildReport(t);
+  const rows=rep.lines.map(r=>`<tr><td><strong>${esc(r.name)}</strong></td><td dir="ltr" style="text-align:right"><strong>${esc(r.val)}</strong> ${esc(r.unit)}</td><td dir="ltr" style="text-align:right">${esc(r.ref)}</td><td>${esc(r.flag)}</td></tr>`).join('');
+  const hasExample=(typeof REPORT_INFO!=='undefined'&&REPORT_INFO[t.id]&&REPORT_INFO[t.id].example);
+  return `<div class="block"><h2>📝 ازاي تكتبها في التقرير — Report Writing</h2>
+    <p style="color:var(--muted)">نموذج سطور التقرير كما تُكتب على السيستم/ورقة النتيجة${hasExample?' — بقيم مثال توضيحية لشكل الكتابة فقط':''}. انسخ الصيغ الجاهزة وعدّل القيم والأوقات والأسماء قبل الاعتماد:</p>
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>التحليل</th><th>النتيجة</th><th>المجال المرجعي (كما يُطبع)</th><th>العلم Flag</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <h3 style="color:var(--navy);margin:16px 0 8px">صيغ تعليقات جاهزة (Comments)</h3>
+    ${rep.comments.map((c,i)=>`<div class="case-box" style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><strong>${esc(c.label)}:</strong> <span dir="auto">${esc(c.text)}</span></div><button type="button" class="btn btn-ghost copy-btn no-print" data-copy="${esc(c.text)}" style="padding:6px 14px;font-size:13px">نسخ</button></div>`).join('')}
+    <p style="color:var(--muted);font-size:13px;margin:0">التزام التقرير: اسم المريض والتحليل والوحدة والمجال المرجعي والعلم (H/L) ووقت استلام العينة ووقت التقرير. التعليقات التفسيرية توجّه الطبيب ولا تُكتب كتشخيص نهائي من المختبر.</p>
+  </div>`;
+}
+
 /* ================= TEST DETAIL ================= */
 function renderTestDetail(id){
   const t=TESTS_ALL.find(x=>x.id===id);
@@ -336,6 +388,10 @@ function renderTestDetail(id){
     <div class="block"><h2>٥) تحليل النتيجة والـPattern — المشكلة المحتملة</h2><p>${esc(t.pattern)}</p>
     <p style="color:var(--muted);font-size:13.5px">التفسير هنا تعليمي لربط النتائج ببعضها وفهم الاحتمالات، وليس تشخيصًا نهائيًا — الطبيب المعالج يجمع الأعراض والفحص وباقي التحاليل.</p></div>
 
+    ${microAtlasBlock(t)}
+
+    ${reportBlock(t)}
+
     ${testVideoSection(t)}
 
     <div class="notes-box"><h2>⭐ Golden Notes — أهم ما يُحفظ</h2>${list(t.notes)}</div>
@@ -361,6 +417,9 @@ function renderTestDetail(id){
     fb.innerHTML=`<strong>${i===t.quiz.a?'✅ إجابة صحيحة':'❌ ليست الإجابة الصحيحة'}:</strong> ${esc(t.quiz.ex)}`;
   }));
   bindVideos();
+  document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(b.dataset.copy);const old=b.textContent;b.textContent='تم النسخ ✓';setTimeout(()=>b.textContent=old,1800);}catch(e){b.textContent='انسخ يدويًا';}
+  }));
 }
 function bookmarks(){try{return JSON.parse(localStorage.getItem('labmaster_bm')||'[]')}catch(e){return[]}}
 function isBookmarked(id){return bookmarks().includes(id)}

@@ -176,6 +176,7 @@ table.tbl tr:nth-child(even) td{background:#f4f9fa}
 .quiz-feedback.ok{background:#e2f5e9}
 .quiz-feedback.no{background:#fdecec}
 .case-box{background:#eef6fd;border-inline-start:6px solid var(--navy);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+.micro-card p{color:var(--ink);font-size:14.5px;margin:0 0 8px}
 
 /* ===== Checklist ===== */
 .check-item{display:flex;gap:12px;align-items:flex-start;background:#f8fbfc;border:1px solid var(--line);border-radius:12px;padding:13px 16px;margin-bottom:9px;cursor:pointer}
