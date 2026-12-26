@@ -136,7 +136,7 @@ function renderHome(){
   $app.innerHTML=`
   <section class="hero"><div class="container hero-grid">
     <div>
-      <span class="kicker" style="background:#ffd84d;color:#5b4700">137 تحليلًا · 10 أقسام · محلل نتائج ذكي</span>
+      <span class="kicker" style="background:#e63946;color:#fff">137 تحليلًا · 10 أقسام · محلل نتائج ذكي</span>
       <h1>التحاليل الطبية… <span class="hl">من أول سحبة</span> لحد ما تفهم النتيجة</h1>
       <p>شرح عملي بالعربي مع المصطلح الإنجليزي: السحب والأنابيب، شغل المعمل خطوة بخطوة، شروط كل تحليل، قراءة النتيجة والـPattern، نوتس ذهبية وفيديو داخل الموقع لكل تحليل.</p>
       <div class="search-wrap hero-search-wrap">
@@ -150,7 +150,7 @@ function renderHome(){
         <div><b>19</b><span>شرط تحليل</span></div>
         <div><b>${(typeof VIDEOS!=='undefined'?VIDEOS.length:0)}+</b><span>فيديو مضمّن</span></div>
       </div>
-      <p style="margin:14px 0 0;color:#cfe8ec;font-size:14px">✦ إعداد وتطوير: <strong style="color:#ffd84d" dir="ltr">Ahmed Nagah</strong></p>
+      <p style="margin:14px 0 0;color:#cfe8ec;font-size:14px">✦ إعداد وتطوير: <strong style="color:#63cbe0" dir="ltr">Ahmed Nagah</strong></p>
     </div>
     <figure class="hero-img" style="margin:0">${imgOrFallback('assets/images/hero-lab.jpg','إيدين بجوانت تحمل رف أنابيب دم ملونة على جهاز التحليل الآلي')}<figcaption style="background:rgba(11,42,74,.82);color:#cfe8ec;font-size:12px;padding:7px 14px;text-align:center">تحميل أنابيب عينات الدم على جهاز التحليل الآلي — صورة حقيقية Wikimedia Commons</figcaption></figure>
   </div></section>
@@ -255,6 +255,26 @@ function renderTests(){
   draw();
 }
 
+/* ================= خطوات التحليل من الشروط لحد النتيجة ================= */
+function buildTestSteps(t){
+  const DI = (typeof DEVICE_INFO!=='undefined'?DEVICE_INFO:{});
+  const DBD = (typeof DEVICE_BY_DEPT!=='undefined'?DEVICE_BY_DEPT:{});
+  const DP = (typeof DEPT_PREP!=='undefined'?DEPT_PREP:{});
+  const dev = DI[t.id] || DBD[t.dept] || DBD.chemistry;
+  const prepTxt = DP[t.dept] || 'تُنقل العينة مسماة ومطابقة للطلب في الوقت والحرارة الصحيحة، وتُرفض عند التكسير الشديد أو نقص الحجم أو الجلطة أو التأخير عن حدود الثبات.';
+  const sterile = ['microbiology','urine'].includes(t.dept);
+  return [
+    ['الشروط والتحضير قبل السحب', `${t.prep}. وسجّل على الطلب بيانات المريض ووقت آخر أكل/جرعة/دورة وأي أدوية مؤثرة — نصف دقة النتيجة يبدأ من هنا.`],
+    ['جمع العيّنة', `${t.sample} في ${t.tube} بحجم ${t.volume}. ${sterile?'الجمع المعقم (ومنتصف التبول في البول) يمنع التلوث الذي يبطل المزرعة ويغيّر العدّ.':'اتبع ترتيب السحب (Order of Draw)، املأ كل أنبوبة لعلامتها، واقلّبها فورًا العدد المناسب لمادتها.'}`],
+    ['النقل والاستلام والحفظ', prepTxt],
+    ['الطريقة في المعمل', t.method],
+    ['الجهاز — اسمه ووظيفته', `${dev.d}. لماذا هذا الجهاز؟ ${dev.w}`],
+    ['المعايرة وضبط الجودة QC', 'قبل تشغيل أي عينة: قياس فارغ (Blank) ثم معايرة (Calibration) بمعايرات معلومة التركيز، ثم كنترولات داخلية (طبيعي/مرضي) يجب أن تقع في مجالها. أي انحراف يوقف التشغيل حتى يُصلح السبب — لا تُبلَّغ أي نتيجة بلا QC سليم.'],
+    ['التشغيل وقراءة النتيجة الخام', 'تُشغَّل العينة على الجهاز وتُقرأ النتيجة الأولية مع تنبيهات الجهاز (Flags). أي علم انحراف يستدعي مراجعة يدوية: شريحة دم في CBC، إعادة تخفيف في المناعة، أو فحص مجهرى في السوائل والمزارع — قبل اعتماد الرقم.'],
+    ['الحساب والمراجعة والتقرير', 'تُراجع النتيجة مقارنة بالمجال المرجعي وبقيم المريض السابقة (Delta Check)، وتُبلَّغ القيم الحرجة للطبيب فورًا (مع تسجيل المستلِم والوقت)، ثم يُعتمد التقرير. وتُحفظ بقية العينة مدة سياسة المعمل لإعادة التحليل عند الحاجة.']
+  ];
+}
+
 /* ================= TEST DETAIL ================= */
 function renderTestDetail(id){
   const t=TESTS_ALL.find(x=>x.id===id);
@@ -298,6 +318,11 @@ function renderTestDetail(id){
         <p style="color:var(--muted);margin-top:10px">راجع صفحة <a href="#phlebotomy">السحب والأنابيب</a> لخطوات السحب العامة والترتيب ورفض العينات إن كانت هذه العينة دمًا. ${t.dept==='urine'||t.dept==='microbiology'?'التركيز هنا على طريقة جمع العينة المعقمة من الشروط.':''}</p>
       </div>
       <div class="block" style="margin:0"><h2>٣) الشغل في المعمل Method</h2><p>${esc(t.method)}</p></div>
+    </div>
+
+    <div class="block" style="margin-top:18px"><h2>🧪 خطوات التحليل عمليًا — من الشروط لحد قراءة النتيجة</h2>
+      <p style="color:var(--muted)">تجربة التحليل كاملة كما تحدث في المعمل خطوة بخطوة، مع اسم الجهاز ووظيفته في مرحلته:</p>
+      <ol class="steps-list">${buildTestSteps(t).map(s=>`<li><strong>${esc(s[0])}:</strong> ${esc(s[1])}</li>`).join('')}</ol>
     </div>
 
     <div class="block" style="margin-top:18px"><h2>٤) قراءة النتيجة — القيم الطبيعية Reference</h2>
