@@ -364,6 +364,7 @@ function renderTestDetail(id){
       <a class="btn btn-ghost" href="#phlebotomy">قواعد السحب العامة</a>
     </div>
     <p class="edu-note">محتوى تعليمي لفنيي وطلبة المعامل — ليس تقريرًا طبيًا ولا يغني عن تقرير معملك والطبيب المعالج.</p>
+    <p class="last-reviewed">آخر مراجعة: <span dir="ltr">${SITE_VERSION}</span></p>
   </div></section>
 
   <section class="section" style="padding-top:28px"><div class="container">
@@ -878,6 +879,31 @@ function renderResults(){
   });
 }
 
+
+/* ================= صفحة المصادر (C12) ================= */
+function renderSources(){
+  document.title='المصادر والمراجع | LabMaster';
+  const srcs=[
+    ['CLSI GP41 — Order of Blood Draw Tubes and Additives','https://clsi.org/resources/insights-blog/order-of-blood-draw-tubes-and-additives/','ترتيب سحب الأنابيب وعدد مرات التقليب ومنع تلوث اختبارات التجلط.'],
+    ['BD Vacutainer Tube Guide (CLSI GP41-A7)','https://laboratories.newcastle-hospitals.nhs.uk/wp-content/uploads/2025/05/BD_order_of_draw.pdf','ألوان الأنابيب وإضافاتها وعدد مرات التقليب لكل أنبوبة.'],
+    ['WHO 2013 — Hyperglycaemia first detected in pregnancy','https://iris.who.int/bitstream/handle/10665/85975/WHO_NMH_MND_13.2_eng.pdf','جرعة جلوكوز 75 جم وقيم تشخيص سكري الحمل (صائم/ساعة/ساعتين).'],
+    ['WHO Laboratory Manual for Semen Examination (6th ed., 2021)','https://www.who.int/publications/i/item/9789240030787','الحدود المرجعية الدنيا لتحليل السائل المنوي (الحجم والتركيز والحركة والأشكال والفيتاليتي).'],
+    ['ADA Standards of Care in Diabetes','https://diabetesjournals.org/care/article/48/Supplement_1/S27/157566/2-Diagnosis-and-Classification-of-Diabetes','عتبات تشخيص السكري وما قبل السكري بالصائم والتراكمي وبعد الأكل.'],
+    ['CDC — Blood Lead Reference Value Update (2021/2024)','https://www.cdc.gov/lead-prevention/php/news-features/updates-blood-lead-reference-value.html','قيمة رصاص الدم المرجعية للأطفال 3.5 µg/dL والمعادن الثقيلة.'],
+    ['CALIPER Paediatric Reference Intervals (CLSI EP28)','https://onlinelibrary.wiley.com/doi/full/10.1111/ijlh.14068','مجالات صورة الدم للأطفال والمراهقين حسب العمر والجنس في محلل النتائج.'],
+    ['WHO 2024 — Haemoglobin Cutoffs to Define Anaemia','https://iris.who.int/bitstream/handle/10665/376196/9789240088542-eng.pdf','حدود الأنيميا الدنيا حسب العمر والجنس والحمل.'],
+    ['ATA 2017 — Thyroid Disease in Pregnancy','https://journals.sagepub.com/doi/full/10.1089/thy.2016.0457','مجال TSH الحمل حسب الثلث وقاعدة حد المعمل.'],
+    ['KDIGO 2024 CKD Guideline','https://kdigo.org/wp-content/uploads/2024/03/KDIGO-2024-CKD-Guideline.pdf','تصنيف GFR وألبومين البول A1–A3.'],
+    ['WHO 2020 — Ferritin Concentrations to Assess Iron Status','https://iris.who.int/bitstream/handle/10665/331505/9789240000124-eng.pdf','حدود نقص الحديد بالفيريتين مع مراعاة الالتهاب.'],
+    ['NIDDK — GFR Equations (CKD-EPI 2021 / CKiD U25)','https://www.niddk.nih.gov/research-funding/research-programs/kidney-clinical-research-epidemiology/laboratory/glomerular-filtration-rate-equations/adults','حساب eGFR للبالغين والأطفال (يحتاج الطول تحت 18).']
+  ];
+  $app.innerHTML=`<section class="section"><div class="container">
+    <div class="section-head"><span class="kicker">شفافية المصادر</span><h2>المصادر والمراجع</h2><p>كل رقم وكل قاعدة على الموقع مأخوذة من مصدر منشور مذكور هنا، وما بلا مصدر صريح يُعلَّم «قيم عامة» ويحتاج تأكيد معملك. إصدار المحتوى الحالي: <span dir="ltr">${SITE_VERSION}</span>.</p></div>
+    <div class="block"><ul>${srcs.map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a> — ${esc(s[2])}</li>`).join('')}</ul></div>
+    <div class="block"><h2>ازاي تقرأ المجالات المرجعية على الموقع؟</h2><p>صفحات التحاليل تعرض مجالات عامة إرشادية تختلف من معمل لآخر حسب الطريقة والجهاز والعمر والجنس والحمل — المجال المعتمد دائمًا هو المطبوع على تقرير معملك. محلل النتائج يذكر مصدر كل مجال بجانب القيمة، وما لا مصدر معتمدًا له يظهر «غير مُقيَّم» بدل علم خاطئ.</p></div>
+  </div></section>`;
+}
+
 /* ================= ROUTER ================= */
 function setActiveNav(key){document.querySelectorAll('[data-nav]').forEach(a=>{const on=a.dataset.nav===key;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
 function router(){
@@ -894,6 +920,7 @@ function router(){
   else if(page==='abbreviations'){renderAbbreviations();setActiveNav('abbreviations');}
   else if(page==='videos'){renderVideos();setActiveNav('videos');}
   else if(page==='results'){renderResults();setActiveNav('results');}
+  else if(page==='sources'){renderSources();setActiveNav('');}
   else{renderHome();setActiveNav('home');}
   const _h=document.querySelector('#app h1, #app h2');
   if(_h){_h.setAttribute('tabindex','-1');_h.focus({preventScroll:true});}

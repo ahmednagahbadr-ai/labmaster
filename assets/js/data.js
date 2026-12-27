@@ -1,4 +1,5 @@
 /* ================= LabMaster data (Phase 1) ================= */
+const SITE_VERSION = '2026-12-27';
 const DEPARTMENTS = [
  {key:'hematology', ar:'الدمويات', en:'Hematology', icon:'🩸', desc:'صورة الدم CBC، الأنيميا، التجلط، فصائل الدم، وفحص شريحة الدم تحت الميكروسكوب.'},
  {key:'chemistry', ar:'الكيمياء السريرية', en:'Clinical Chemistry', icon:'🧪', desc:'وظائف الكبد والكلى، السكر والدهون، إنزيمات القلب والبنكرياس، الأملاح والفيتامينات.'},
