@@ -26,7 +26,9 @@ function videoCard(v, title, sub){
     <div class="vtitle">${esc(t)}${(sub||SELF_HOSTED[vid])?`<div style="font-weight:400;font-size:12.5px;opacity:.9">${esc(sub||'')}${SELF_HOSTED[vid]?' 🎬 داخل الموقع — بدون يوتيوب':''}</div>`:''}</div>
   </div>`;
 }
-function openVideoModal(vid,title){
+let _modalOpener=null;
+function openVideoModal(vid,title,opener){
+  _modalOpener=opener||document.activeElement;
   const m=document.getElementById('videoModal');
   if(!m) return;
   const local=SELF_HOSTED[vid];
@@ -54,10 +56,12 @@ function closeVideoModal(){
   m.setAttribute('aria-hidden','true');
   document.getElementById('videoModalWrap').innerHTML='';
   document.body.style.overflow='';
+  if(_modalOpener&&typeof _modalOpener.focus==='function') _modalOpener.focus();
+  _modalOpener=null;
 }
 function bindVideos(scope=document){
   scope.querySelectorAll('.video-facade').forEach(el=>{
-    const play=()=>openVideoModal(el.dataset.vid, el.dataset.title);
+    const play=()=>openVideoModal(el.dataset.vid, el.dataset.title, el);
     el.addEventListener('click',play);
     el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}});
   });
@@ -720,7 +724,7 @@ function renderResults(){
 
     <div class="block" id="analysisReport" style="display:none">
       <h2>📋 تقرير التحليل التعليمي</h2>
-      <div id="anOut"></div>
+      <div id="anOut" aria-live="polite"></div>
       <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
         <button type="button" class="btn" onclick="window.print()">🖨️ طباعة التقرير</button>
         <button type="button" class="btn btn-ghost" id="anCopy">📋 نسخ التقرير نصيًا</button>
@@ -875,11 +879,12 @@ function renderResults(){
 }
 
 /* ================= ROUTER ================= */
-function setActiveNav(key){document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('active',a.dataset.nav===key));}
+function setActiveNav(key){document.querySelectorAll('[data-nav]').forEach(a=>{const on=a.dataset.nav===key;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
 function router(){
   const h=location.hash.replace(/^#/,'')||'home';
   const [page,arg]=h.split('/');
   document.getElementById('mainNav').classList.remove('open');
+  document.getElementById('menuBtn')?.setAttribute('aria-expanded','false');
   window.scrollTo({top:0});
   if(page==='home'||page===''){renderHome();setActiveNav('home');}
   else if(page==='phlebotomy'){renderPhlebotomy();setActiveNav('phlebotomy');}
@@ -890,15 +895,28 @@ function router(){
   else if(page==='videos'){renderVideos();setActiveNav('videos');}
   else if(page==='results'){renderResults();setActiveNav('results');}
   else{renderHome();setActiveNav('home');}
+  const _h=document.querySelector('#app h1, #app h2');
+  if(_h){_h.setAttribute('tabindex','-1');_h.focus({preventScroll:true});}
 }
-document.getElementById('menuBtn').addEventListener('click',()=>document.getElementById('mainNav').classList.toggle('open'));
+document.getElementById('menuBtn').addEventListener('click',()=>{const navEl=document.getElementById('mainNav');const open=navEl.classList.toggle('open');document.getElementById('menuBtn').setAttribute('aria-expanded',String(open));});
 attachAutocomplete('headQ','headSuggest');
 document.getElementById('headSearchForm')?.addEventListener('submit',e=>{
   e.preventDefault();
   const q=document.getElementById('headQ').value.trim();
   if(q) location.hash='#tests?q='+encodeURIComponent(q);
 });
+document.getElementById('navSearchForm')?.addEventListener('submit',e=>{
+  e.preventDefault();
+  const q=document.getElementById('navQ').value.trim();
+  if(q) location.hash='#tests?q='+encodeURIComponent(q);
+});
 document.querySelectorAll('[data-close-video]').forEach(el=>el.addEventListener('click',closeVideoModal));
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeVideoModal();});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeVideoModal();
+  if(e.key==='Tab'&&document.getElementById('videoModal')?.classList.contains('open')){
+    const f=[document.querySelector('.video-close'),document.getElementById('videoModalFallback'),document.querySelector('#videoModalWrap iframe'),document.querySelector('#videoModalWrap video')].filter(Boolean);
+    if(f.length){const first=f[0],last=f[f.length-1]; if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();} else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
+  }
+});
 window.addEventListener('hashchange',router);
 router();

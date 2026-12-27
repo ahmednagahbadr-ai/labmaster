@@ -17,6 +17,7 @@
 <link rel="icon" type="image/jpeg" href="assets/images/logo-mark.jpg">
 </head>
 <body>
+<a class="skip-link" href="#app">تخطَّ إلى المحتوى</a>
 <header class="topbar">
   <div class="container nav-wrap">
     <a class="brand" href="#home" aria-label="LabMaster — Ahmed Nagah">
@@ -26,8 +27,11 @@
         <small>التحاليل الطبية من السحب للنتيجة</small>
       </span>
     </a>
-    <button class="menu-btn" id="menuBtn" aria-label="القائمة">☰</button>
+    <button class="menu-btn" id="menuBtn" aria-label="القائمة" aria-expanded="false" aria-controls="mainNav">☰</button>
     <nav id="mainNav" class="main-nav">
+      <form class="nav-search" id="navSearchForm">
+        <input id="navQ" type="search" placeholder="ابحث عن تحليل… CBC · سكر · كبد" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" data-gramm="false" aria-label="بحث شامل في التحاليل">
+      </form>
       <a href="#home" data-nav="home">الرئيسية</a>
       <a href="#phlebotomy" data-nav="phlebotomy">السحب والأنابيب</a>
       <a href="#tests" data-nav="tests">التحاليل A-Z</a>
@@ -43,7 +47,7 @@
   </div>
 </header>
 
-<main id="app"></main>
+<main id="app" tabindex="-1"></main>
 
 <footer class="footer">
   <div class="container footer-grid">
