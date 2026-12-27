@@ -18,15 +18,15 @@
 
 ## الصور
 صور حقيقية من الإنترنت (Wikimedia Commons — بدون توليد صور) داخل `assets/images/`:
-- `hero-lab.jpg` — إيدين بجوانت تحمل رف أنابيب دم ملونة على جهاز تحليل آلي حديث (الصفحة الرئيسية) — *NABL Accredited Clinical Pathology Laboratory*
-- `tubes-butterfly.jpg` — طقم Vacutainer بإبرة فراشة وحامل أنبوبة (صفحة السحب) — *Vacutainer with blood collection tube*
-- `order-draw-hands.jpg` — إيدين بجوانت أثناء سحب الدم بأنابيب ملونة (قسم ترتيب السحب بدل الرسوم التوضيحية) — *Blood donation test tubes*
-- `blood-tubes-basket.jpg` — أنابيب EDTA بنفسجية وذهبية في سلة معمل (دليل الأنابيب)
-- `cbc-tube.jpg` — أنبوبة CBC بنفسجية بيد فني فوق تقرير صورة دم (صفحة CBC) — *Complete blood count and differential*
-- `phlebotomy-students.jpg` — طلبة يتدربون على السحب (دليل الأنابيب)
-- `phlebotomy.jpg` — سحب وريدي بالسرنجة
-- `centrifuge.jpg` — طرد مركزي (صفحة السحب)
-- `urine.jpg` — معمل مستشفى
+- `hero-lab.webp` — إيدين بجوانت تحمل رف أنابيب دم ملونة على جهاز تحليل آلي حديث (الصفحة الرئيسية) — *NABL Accredited Clinical Pathology Laboratory*
+- `tubes-butterfly.webp` — طقم Vacutainer بإبرة فراشة وحامل أنبوبة (صفحة السحب) — *Vacutainer with blood collection tube*
+- `order-draw-hands.webp` — إيدين بجوانت أثناء سحب الدم بأنابيب ملونة (قسم ترتيب السحب بدل الرسوم التوضيحية) — *Blood donation test tubes*
+- `blood-tubes-basket.webp` — أنابيب EDTA بنفسجية وذهبية في سلة معمل (دليل الأنابيب)
+- `cbc-tube.webp` — أنبوبة CBC بنفسجية بيد فني فوق تقرير صورة دم (صفحة CBC) — *Complete blood count and differential*
+- `phlebotomy-students.webp` — طلبة يتدربون على السحب (دليل الأنابيب)
+- `phlebotomy.webp` — سحب وريدي بالسرنجة
+- `centrifuge.webp` — طرد مركزي (صفحة السحب)
+- `urine.webp` — معمل مستشفى
 
 ## النشر على GitHub Pages
 1. أنشئ Repository عامًا باسم `labmaster` على حسابك.

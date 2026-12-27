@@ -1,6 +1,6 @@
 /* ================= LabMaster Tests — Part B ================= */
 const TESTS_B = [
-{id:'urine-routine', ar:'تحليل البول الروتيني', en:'Urine Routine Analysis', abbr:'Urine R/E', dept:'urine', icon:'🧫',
+{id:'urine-routine', ar:'تحليل البول الروتيني', en:'Urine Routine Analysis', abbr:'Urine R/E', dept:'urine', icon:'🧫', img:'assets/images/urine.webp', caption:'عينة بول مع شريط غمس — Wikimedia Commons',
  tube:'كأس بول معقم/نظيف', tubeHex:'#e9c46a', sample:'بول (منتصف التبول Midstream)', prep:'غسل المنطقة، أول بول صباحي الأفضل، وصول خلال ساعتين', volume:'10–20 مل',
  method:'شريط غمس Dipstick (pH، بروتين، جلوكوز، دم، كيتون، بيليروبين) + فحص ميكروسكوبي للرواسب: RBC، WBC، Casts، Crystals، بكتيريا.',
  why:['التهاب مجرى بول، كلى، حصوات، سكر (جلوكوز/كيتون بول)، متابعة حمل (بروتين).'],

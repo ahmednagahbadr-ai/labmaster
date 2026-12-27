@@ -354,7 +354,6 @@ function renderTestDetail(id){
       <div>الحجم: <b>${esc(t.volume)}</b></div>
     </div>
     <div style="margin-top:16px" class="no-print">
-      <button class="btn" onclick="window.print()">🖨️ اطبع نوتس التحليل</button>
       <button class="btn btn-ghost" id="bmBtn">${isBookmarked(t.id)?'⭐ محفوظ في المفضلة':'☆ احفظ في المفضلة'}</button>
       <a class="btn btn-ghost" href="#phlebotomy">قواعد السحب العامة</a>
     </div>
@@ -480,7 +479,7 @@ function renderPhlebotomy(){
 
     <div class="block"><h2>🦴 تشريح الأوردة وأماكن السحب — بالغين وأطفال</h2>
       <div class="two-col">
-        <div class="img-frame"><img loading="lazy" src="assets/images/anatomy-adult.webp" alt="ذراع تدريب عليها تورنيكيته في مكان السحب الوريدي" style="width:100%;height:255px;object-fit:cover" onerror="this.remove()"><p class="caption">ذراع تدريب بالتورنيكيته أعلى المرفق — Wikimedia Commons (Phlebotomy training arm)</p>
+        <div class="img-frame"><img loading="lazy" src="assets/images/anatomy-adult.webp" alt="أوردة مرفق اليد الحقيقية: الرأسي والمرفقي الأوسط والبازيليكي بالأسهم" style="width:100%;height:255px;object-fit:cover" onerror="this.remove()"><p class="caption">أوردة مرفق اليد الحقيقية بالأسهم: Cephalic وMedian Cubital وBasilic — عبر Pinterest</p>
           <div style="padding:14px 18px"><strong>البالغون — ترتيب الاختيار:</strong><ul>
             <li><b>Median Cubital (المرفقي الأوسط):</b> الاختيار الأول — وريد كبير ثابت وبعيد نسبيًا عن الشريان والعصب.</li>
             <li><b>Cephalic (الرأسي):</b> جهة الإبهام في الساعد وظهر اليد.</li>
@@ -521,7 +520,7 @@ function renderPhlebotomy(){
           <li><strong>المعايرة وQC:</strong> كاشفات ومعايرات داخلية يومية وكنترولات قبل تشغيل العينات.</li>
           <li><strong>التحليل:</strong> حسب القسم (عدّ آلي للـCBC، إنزيمي للكيمياء، مناعي للهرمونات، مزرعة للميكرو).</li>
           <li><strong>مراجعة النتيجة:</strong> مقارنة بنتائج قديمة (Delta/value history) وتنبيه القيم الحرجة في دقائق على السيستم.</li>
-          <li><strong>التقرير والتسليم والاحتفاظ:</strong> طباعة/إرسال وتخزين بقايا العينة حسب سياستها (ثلاجة/تجميد) لإعادة عند اللزوم.</li>
+          <li><strong>التقرير والتسليم والاحتفاظ:</strong> إصدار التقرير وإرساله وتخزين بقايا العينة حسب سياستها (ثلاجة/تجميد) لإعادة عند اللزوم.</li>
         </ol>
         <div class="img-frame" style="margin-top:14px">${imgOrFallback('assets/images/centrifuge.webp','جهاز طرد مركزي لفرز عينات الدم')}<p class="caption">الطرد المركزي — فصل السيرم عن الجلطة قبل التحليل</p></div>
         <div style="margin-top:12px">${videoCard('7vLEtK5cB8Y','Serum Extraction from Whole Blood — استخلاص السيرم من الدم','Clinical Lab Science Videos')}</div>
@@ -744,7 +743,6 @@ function renderResults(){
       <h2>📋 تقرير التحليل التعليمي</h2>
       <div id="anOut" aria-live="polite"></div>
       <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
-        <button type="button" class="btn" onclick="window.print()">🖨️ طباعة التقرير</button>
         <button type="button" class="btn btn-ghost" id="anCopy">📋 نسخ التقرير نصيًا</button>
         <span id="anCopyMsg" style="align-self:center;color:var(--green);font-weight:800"></span>
       </div>
@@ -928,6 +926,36 @@ function renderSources(){
   </div></section>`;
 }
 
+/* فتح الصور بالحجم الكامل للمقارنة مع العينة الحقيقية */
+let _lbOpener=null;
+function openLightbox(src,alt,cap,opener){
+  const lb=document.getElementById('imgLightbox'); if(!lb) return;
+  _lbOpener=opener||null;
+  const im=document.getElementById('imgLightboxImg');
+  im.src=src; im.alt=alt||'';
+  document.getElementById('imgLightboxCaption').textContent=cap||alt||'';
+  lb.classList.add('open'); lb.setAttribute('aria-hidden','false');
+  document.body.style.overflow='hidden';
+  document.querySelector('.img-lightbox .video-close')?.focus();
+}
+function closeLightbox(){
+  const lb=document.getElementById('imgLightbox'); if(!lb) return;
+  lb.classList.remove('open'); lb.setAttribute('aria-hidden','true');
+  document.getElementById('imgLightboxImg').removeAttribute('src');
+  document.body.style.overflow='';
+  if(_lbOpener&&_lbOpener.focus) _lbOpener.focus();
+  _lbOpener=null;
+}
+document.addEventListener('click',e=>{
+  const img=e.target.closest('.micro-card img, .img-frame img, .hero-img img');
+  if(img){
+    e.preventDefault();
+    const card=img.closest('.micro-card, .img-frame, .hero-img, figure');
+    const capEl=card?card.querySelector('.caption, figcaption'):null;
+    openLightbox(img.currentSrc||img.src, img.alt, capEl?capEl.innerText.trim():'', img);
+  }
+});
+
 /* ظهور تدريجي عند التمرير — Genjutsu entrance tokens */
 function bindReveals(){
   const els=document.querySelectorAll('#app .card, #app .block, #app .dept-row, #app .road-step, #app .hero-img');
@@ -974,8 +1002,9 @@ document.getElementById('navSearchForm')?.addEventListener('submit',e=>{
   if(q) location.hash='#tests?q='+encodeURIComponent(q);
 });
 document.querySelectorAll('[data-close-video]').forEach(el=>el.addEventListener('click',closeVideoModal));
+document.querySelectorAll('[data-close-lightbox]').forEach(el=>el.addEventListener('click',closeLightbox));
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape')closeVideoModal();
+  if(e.key==='Escape'){closeVideoModal();closeLightbox();}
   if(e.key==='Tab'&&document.getElementById('videoModal')?.classList.contains('open')){
     const f=[document.querySelector('.video-close'),document.getElementById('videoModalFallback'),document.querySelector('#videoModalWrap iframe'),document.querySelector('#videoModalWrap video')].filter(Boolean);
     if(f.length){const first=f[0],last=f[f.length-1]; if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();} else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}

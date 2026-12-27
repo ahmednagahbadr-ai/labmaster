@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Cairo:wght@600;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css?v=20261227e">
 <meta name="author" content="Ahmed Nagah">
-<link rel="icon" type="image/jpeg" href="assets/images/logo-mark.webp">
+<link rel="icon" type="image/webp" href="assets/images/logo-mark.webp">
 </head>
 <body>
 <a class="skip-link" href="#app">تخطَّ إلى المحتوى</a>
@@ -92,6 +92,17 @@
     <p class="video-modal-title" id="videoModalTitle"></p>
     <a class="video-modal-fallback" id="videoModalFallback" href="#" target="_blank" rel="noopener">لو لم يعمل المشغل المدمج لأي سبب، افتح على يوتيوب ↗</a>
   </div>
+</div>
+
+
+<!-- عارض الصور بالحجم الكامل -->
+<div id="imgLightbox" class="img-lightbox" aria-hidden="true" role="dialog" aria-label="عرض الصورة بالحجم الكامل">
+  <div class="img-lightbox-backdrop" data-close-lightbox></div>
+  <figure class="img-lightbox-box">
+    <button class="video-close" data-close-lightbox aria-label="إغلاق الصورة">✕</button>
+    <img id="imgLightboxImg" src="" alt="">
+    <figcaption id="imgLightboxCaption"></figcaption>
+  </figure>
 </div>
 
 <!-- شريط التواصل الجانبي — بنفس طريقة موقع تربة (Turba) -->

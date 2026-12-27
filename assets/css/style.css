@@ -376,3 +376,12 @@ table.tbl tr:nth-child(even) td{background:#f4f9fa}
 .rv.in{opacity:1;transform:none}
 .card.rv.in:hover{transform:translateY(-4px)}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1 !important;transform:none !important;transition:none !important}}
+
+/* ===== Lightbox: فتح صور العينات بالحجم الكامل للمقارنة ===== */
+.img-lightbox{display:none;position:fixed;inset:0;z-index:220;overflow-y:auto;padding:22px 14px}
+.img-lightbox.open{display:block}
+.img-lightbox-backdrop{position:fixed;inset:0;background:rgba(4,18,32,.93)}
+.img-lightbox-box{position:relative;width:min(1100px,96vw);margin:0 auto;animation:suggestIn .18s ease-out}
+.img-lightbox-box img{width:100%;height:auto;max-height:calc(100vh - 130px);object-fit:contain;background:#fff;border-radius:14px;display:block}
+.img-lightbox-box figcaption{color:#fff;text-align:center;margin-top:10px;font-size:14px;line-height:1.8}
+.micro-card img,.img-frame img,.hero-img img{cursor:zoom-in}
