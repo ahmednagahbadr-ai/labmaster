@@ -298,7 +298,9 @@ function numWrap(s){
 
 /* ================= كتابة التقرير لكل تحليل ================= */
 function buildReport(t){
-  const RI=(typeof REPORT_INFO!=='undefined'?REPORT_INFO:{})[t.id];
+  const RI = (typeof REPORT_INFO!=='undefined' ? REPORT_INFO[t.id] : null)
+          || (typeof REPORT_TEMPLATES!=='undefined' ? REPORT_TEMPLATES[t.id] : null);
+  const interp=s=>String(s).replaceAll('{abbr}',t.abbr).replaceAll('{ar}',t.ar).replaceAll('{sample}',t.sample);
   let lines;
   if(RI&&RI.example&&RI.example.length){
     lines=RI.example.map(r=>({name:r[0],val:r[1],unit:r[2],ref:r[3],flag:r[4]}));
@@ -307,13 +309,13 @@ function buildReport(t){
   }
   const C=(RI&&RI.comments)||{};
   const comments=[];
-  if(C.high) comments.push({label:'تعليق ارتفاع',text:C.high});
+  if(C.high) comments.push({label:'تعليق ارتفاع',text:interp(C.high)});
   else if(!RI&&t.high&&t.high.length) comments.push({label:'تعليق ارتفاع',text:`${t.abbr} خارج المجال الأعلى — يُرجى الربط بالحالة السريرية وباقي نتائج البروفايل، والتعليق التفسيري النهائي للطبيب المعالج.`});
-  if(C.low) comments.push({label:'تعليق انخفاض',text:C.low});
+  if(C.low) comments.push({label:'تعليق انخفاض',text:interp(C.low)});
   else if(!RI&&t.low&&t.low.length) comments.push({label:'تعليق انخفاض',text:`${t.abbr} دون المجال المرجعي — يُرجى الربط بالحالة السريرية وباقي نتائج البروفايل، والتعليق التفسيري النهائي للطبيب المعالج.`});
-  comments.push({label:'تبليغ قيمة حرجة',text:C.critical||`قيمة حرجة (${t.abbr}): تم إبلاغ الطبيب المعالج هاتفيًا في الساعة ____ واستلمها د. ____ (سجّل الاسم والوقت في سجل التبليغ).`});
-  if(C.note) comments.push({label:'ملحوظة تقرير',text:C.note});
-  if(C.reject) comments.push({label:'رفض عينة / إعادة سحب',text:C.reject});
+  comments.push({label:'تبليغ قيمة حرجة',text:interp(C.critical||`قيمة حرجة (${t.abbr}): تم إبلاغ الطبيب المعالج هاتفيًا في الساعة ____ واستلمها د. ____ (سجّل الاسم والوقت في سجل التبليغ).`)});
+  if(C.note) comments.push({label:'ملحوظة تقرير',text:interp(C.note)});
+  if(C.reject) comments.push({label:'رفض عينة / إعادة سحب',text:interp(C.reject)});
   else if(t.pitfalls&&t.pitfalls.length) comments.push({label:'رفض عينة / إعادة سحب',text:`العينة مرفوضة: ${t.pitfalls[0]} — تم إبلاغ الحجز/الطبيب وأُعيد السحب.`});
   comments.push({label:'سطر الطريقة والعينة',text:`العينة: ${t.sample} — الطريقة: ${String(t.method||'').slice(0,140)}`});
   return {lines,comments};
