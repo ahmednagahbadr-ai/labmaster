@@ -356,3 +356,23 @@ table.tbl tr:nth-child(even) td{background:#f4f9fa}
 :focus-visible{outline:3px solid var(--teal);outline-offset:2px;border-radius:6px}
 #app h1:focus,#app h2:focus{outline:none}
 ::selection{background:#0d2440;color:#fff}
+
+/* ===== Impeccable + Genjutsu pass: editorial dept index, damped motion, reveal system ===== */
+.hero::after{content:'AN';position:absolute;inset-inline-end:1%;bottom:-52px;font-family:Cairo,sans-serif;font-weight:900;font-size:215px;line-height:1;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.07);pointer-events:none}
+.hero-grid{position:relative;z-index:1}
+.dept-list{border-top:2px solid var(--navy)}
+.dept-row{display:grid;grid-template-columns:1fr auto auto 30px;align-items:center;gap:14px;padding:17px 12px;border-bottom:1px solid var(--line);color:var(--ink);transition:background .28s cubic-bezier(.22,.8,.24,1),padding .28s cubic-bezier(.22,.8,.24,1)}
+.dept-row:hover{background:#f2f8fa;text-decoration:none;padding-inline-start:22px}
+.dept-row-main strong{display:block;font-size:20px;color:var(--navy);font-family:Cairo,sans-serif}
+.dept-row-main small{display:block;color:var(--muted);font-size:13.5px;margin-top:3px;max-width:62ch}
+.dept-row-en{color:var(--teal-dark);font-weight:700;font-size:12.5px}
+.dept-row-count{background:#e6f4f4;color:var(--teal-dark);font-weight:800;font-size:12.5px;border-radius:999px;padding:4px 12px;white-space:nowrap}
+.dept-row-arrow{color:var(--red);font-weight:900;font-size:18px}
+@media(max-width:640px){.dept-row{grid-template-columns:1fr auto 24px}.dept-row-en{display:none}}
+.card{transition:transform .28s cubic-bezier(.22,.8,.24,1),box-shadow .28s cubic-bezier(.22,.8,.24,1)}
+.card:active{transform:translateY(-1px) scale(.995);transition-duration:90ms}
+.btn:active{transform:scale(.98)}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .42s cubic-bezier(.22,.8,.24,1),transform .42s cubic-bezier(.22,.8,.24,1)}
+.rv.in{opacity:1;transform:none}
+.card.rv.in:hover{transform:translateY(-4px)}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1 !important;transform:none !important;transition:none !important}}

@@ -144,7 +144,7 @@ function renderHome(){
       <h1>التحاليل الطبية… <span class="hl">من أول سحبة</span> لحد ما تفهم النتيجة</h1>
       <p>شرح عملي بالعربي مع المصطلح الإنجليزي: السحب والأنابيب، شغل المعمل خطوة بخطوة، شروط كل تحليل، قراءة النتيجة والـPattern، نوتس ذهبية وفيديو داخل الموقع لكل تحليل.</p>
       <div class="search-wrap hero-search-wrap">
-        <form class="hero-search" id="heroSearch"><input id="heroQ" placeholder="ابحث وانت بتكتب… جرّب C ثم CB ثم CBC" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" data-gramm="false"><button type="submit">ابحث</button></form>
+        <form class="hero-search" id="heroSearch"><input id="heroQ" aria-label="بحث شامل في التحاليل" placeholder="ابحث وانت بتكتب… جرّب C ثم CB ثم CBC" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" data-gramm="false"><button type="submit">ابحث</button></form>
         <div class="search-suggest" id="heroSuggest"></div>
       </div>
       <div class="hero-tags">${[['CBC','cbc'],['وظائف الكبد','lft'],['سكر صائم','fbs'],['β-hCG','beta-hcg'],['مزرعة بول','urine-culture'],['PSA','psa']].map(([x,id])=>`<a href="#test/${id}" title="افتح شرح ${x} مباشرة">${x} ←</a>`).join('')}</div>
@@ -167,10 +167,10 @@ function renderHome(){
 
   <section class="section" style="background:#fff;padding-top:44px"><div class="container">
     <div class="section-head"><h2>أقسام المعمل الرئيسية</h2></div>
-    <div class="grid grid-4">
+    <div class="dept-list">
       ${(typeof DEPARTMENTS!=='undefined'?DEPARTMENTS:[]).map(d=>{const n=TESTS_ALL.filter(t=>t.dept===d.key).length;return `
-      <div class="card dept-card"><h3>${d.ar}</h3><p style="font-size:13px;color:var(--teal);font-weight:700">${d.en}</p><p>${d.desc}</p>
-      <p style="margin-top:10px"><a href="#tests" data-dept-link="${d.key}">عرض ${n} تحاليل ←</a></p></div>`}).join('')}
+      <a class="dept-row" href="#tests" data-dept-link="${d.key}"><span class="dept-row-main"><strong>${d.ar}</strong><small>${d.desc}</small></span><span class="dept-row-en" dir="ltr">${d.en}</span><span class="dept-row-count">${n} تحليل</span><span class="dept-row-arrow">←</span></a>`}).join('')}
+    
     </div>
   </div></section>
 
@@ -212,7 +212,6 @@ function renderHome(){
 /* ================= TEST CARD ================= */
 function testCard(t){
   return `<article class="card test-card">
-    <div style="font-size:26px">${t.icon||'🧪'}</div>
     <div class="abbr">${esc(t.abbr)}</div>
     <h3 style="margin:2px 0">${esc(t.ar)}</h3>
     <p class="en" style="direction:ltr;text-align:right">${esc(t.en)}</p>
@@ -231,7 +230,7 @@ function renderTests(){
   $app.innerHTML=`<section class="section"><div class="container">
     <div class="section-head"><h2>كل التحاليل من السحب للنتيجة</h2><p>ابحث بالعربي أو الإنجليزي أو الاختصار (CBC، LFT، β-hCG…). كل تحليل: العينة والأنبوبة، السحب، طريقة المعمل، القيم الطبيعية، تفسير العالي والواطي والـPattern، نوتس، حالة وسؤال وفيديو.</p></div>
     <div class="toolbar">
-      <div class="search-wrap" style="flex:1;min-width:230px"><input type="search" id="tq" style="width:100%" placeholder="🔍 ابحث وانت بتكتب… C ← CB ← CBC" value="${esc(q0)}" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" data-gramm="false"><div class="search-suggest" id="testsSuggest"></div></div>
+      <div class="search-wrap" style="flex:1;min-width:230px"><input type="search" id="tq" aria-label="بحث في التحاليل" style="width:100%" placeholder="🔍 ابحث وانت بتكتب… C ← CB ← CBC" value="${esc(q0)}" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" data-gramm="false"><div class="search-suggest" id="testsSuggest"></div></div>
       <div class="filter-btns" id="deptBtns">
         <button data-dept="all" class="${dept0==='all'?'on':''}">الكل</button>
         ${(typeof DEPARTMENTS!=='undefined'?DEPARTMENTS:[]).map(d=>`<button data-dept="${d.key}" class="${dept0===d.key?'on':''}">${d.ar}</button>`).join('')}
@@ -259,17 +258,18 @@ function buildTestSteps(t){
   const DBD = (typeof DEVICE_BY_DEPT!=='undefined'?DEVICE_BY_DEPT:{});
   const DP = (typeof DEPT_PREP!=='undefined'?DEPT_PREP:{});
   const dev = DI[t.id] || DBD[t.dept] || DBD.chemistry;
-  const prepTxt = DP[t.dept] || 'تُنقل العينة مسماة ومطابقة للطلب في الوقت والحرارة الصحيحة، وتُرفض عند التكسير الشديد أو نقص الحجم أو الجلطة أو التأخير عن حدود الثبات.';
+  const prepTxt = DP[t.dept] || 'تُنقل العينة مسماة في الوقت والحرارة الصحيحة وتُرفض عند التكسير أو نقص الحجم.';
   const sterile = ['microbiology','urine'].includes(t.dept);
+  const devWhy = String(dev.w||'').split(/[.!؟]/)[0];
   return [
-    ['الشروط والتحضير قبل السحب', `${t.prep}. وسجّل على الطلب بيانات المريض ووقت آخر أكل/جرعة/دورة وأي أدوية مؤثرة — نصف دقة النتيجة يبدأ من هنا.`],
-    ['جمع العيّنة', `${t.sample} في ${t.tube} بحجم ${t.volume}. ${sterile?'الجمع المعقم (ومنتصف التبول في البول) يمنع التلوث الذي يبطل المزرعة ويغيّر العدّ.':'اتبع ترتيب السحب (Order of Draw)، املأ كل أنبوبة لعلامتها، واقلّبها فورًا العدد المناسب لمادتها.'}`],
-    ['النقل والاستلام والحفظ', prepTxt],
-    ['الطريقة في المعمل', t.method],
-    ['الجهاز — اسمه ووظيفته', `${dev.d}. لماذا هذا الجهاز؟ ${dev.w}`],
-    ['المعايرة وضبط الجودة QC', 'قبل تشغيل أي عينة: قياس فارغ (Blank) ثم معايرة (Calibration) بمعايرات معلومة التركيز، ثم كنترولات داخلية (طبيعي/مرضي) يجب أن تقع في مجالها. أي انحراف يوقف التشغيل حتى يُصلح السبب — لا تُبلَّغ أي نتيجة بلا QC سليم.'],
-    ['التشغيل وقراءة النتيجة الخام', 'تُشغَّل العينة على الجهاز وتُقرأ النتيجة الأولية مع تنبيهات الجهاز (Flags). أي علم انحراف يستدعي مراجعة يدوية: شريحة دم في CBC، إعادة تخفيف في المناعة، أو فحص مجهرى في السوائل والمزارع — قبل اعتماد الرقم.'],
-    ['الحساب والمراجعة والتقرير', 'تُراجع النتيجة مقارنة بالمجال المرجعي وبقيم المريض السابقة (Delta Check)، وتُبلَّغ القيم الحرجة للطبيب فورًا (مع تسجيل المستلِم والوقت)، ثم يُعتمد التقرير. وتُحفظ بقية العينة مدة سياسة المعمل لإعادة التحليل عند الحاجة.']
+    ['الشروط', `${t.prep} — وسجّل الوقت والأدوية على الطلب.`],
+    ['الجمع', `${t.sample} · ${t.tube} · ${t.volume}${sterile?' — تعقيم ومنتصف التبول.':' — التزم بترتيب السحب واملأ الأنبوبة للعلامة.'}`],
+    ['النقل والحفظ', prepTxt],
+    ['الطريقة', String(t.method||'').slice(0,170)],
+    ['الجهاز', `${dev.d} — ${devWhy}.`],
+    ['ضبط الجودة', 'معايرة + كنترول طبيعي/مرضي قبل التشغيل؛ أي انحراف يوقف النتائج.'],
+    ['التشغيل والقراءة', 'شغّل العينة واقرأ النتيجة مع تنبيهات الجهاز؛ أي علم يستدعي مراجعة يدوية.'],
+    ['التقرير', 'قارن بقيم المريض السابقة، بلّغ الحرجة فورًا، ثم اعتمد التقرير.']
   ];
 }
 
@@ -343,7 +343,6 @@ function renderTestDetail(id){
   $app.innerHTML=`
   <section class="detail-hero"><div class="container">
     <div class="breadcrumb"><a href="#home">الرئيسية</a> ← <a href="#tests">التحاليل</a> ← ${deptName(t.dept)} ← ${esc(t.abbr)}</div>
-    <div style="font-size:34px">${t.icon||'🧪'}</div>
     <h1>${esc(t.ar)} <span class="en">${esc(t.en)}</span></h1>
     <div style="color:#ffd84d;font-family:Cairo,sans-serif;font-size:20px">${esc(t.abbr)}</div>
     <div class="info-strip no-print">
@@ -479,7 +478,7 @@ function renderPhlebotomy(){
     </div>
 
     <div class="block"><h2>🧪 دليل الأنابيب الكامل Tube Guide</h2>
-      <div class="toolbar" style="box-shadow:none;margin-bottom:12px"><input type="search" id="tubeq" placeholder="ابحث بلون/تحليل… بنفسجي، PT، سكر"><span class="count-note" id="tubecount"></span></div>
+      <div class="toolbar" style="box-shadow:none;margin-bottom:12px"><input type="search" id="tubeq" aria-label="بحث في دليل الأنابيب" placeholder="ابحث بلون/تحليل… بنفسجي، PT، سكر"><span class="count-note" id="tubecount"></span></div>
       <div class="two-col" style="margin-bottom:14px">
         <div class="img-frame"><img loading="lazy" src="assets/images/blood-tubes-basket.webp" alt="أنابيب سحب دم بنفسجية EDTA وذهبية في سلة معمل" style="width:100%;height:230px;object-fit:cover;object-position:center 60%" onerror="this.style.display='none'"><p class="caption">أنابيب حقيقية: بنفسجي EDTA (CBC) وذهبي/أصفر (سيرم) — Wikimedia Commons</p></div>
         <div class="img-frame"><img loading="lazy" src="assets/images/phlebotomy-students.webp" alt="طلبة سحب يتدربون على أذرع تدريب" style="width:100%;height:230px;object-fit:cover;object-position:center 35%" onerror="this.style.display='none'"><p class="caption">التدريب العملي على السحب قبل لمس مريض حقيقي</p></div>
@@ -558,7 +557,7 @@ function renderConditions(){
   document.title='شروط التحاليل 2026 | LabMaster';
   $app.innerHTML=`<section class="section"><div class="container">
     <div class="section-head"><h2>شروط واحتياطات التحاليل الطبية</h2><p>الصيام والامتناع والتوقيتات والتجميعات — الشروط التي تغيّر النتيجة لو أُهملت. ابحث باسم التحليل.</p></div>
-    <div class="toolbar"><input type="search" id="cq" placeholder="🔍 ابحث: صيام، بول، سائل منوي، PSA…"><span class="count-note" id="ccount"></span></div>
+    <div class="toolbar"><input type="search" id="cq" aria-label="بحث في شروط التحاليل" placeholder="🔍 ابحث: صيام، بول، سائل منوي، PSA…"><span class="count-note" id="ccount"></span></div>
     <div class="grid grid-2" id="cgrid"></div>
   </div></section>`;
   const draw=()=>{
@@ -576,7 +575,7 @@ function renderAbbreviations(){
   const abbrs=(typeof ABBREVIATIONS!=='undefined'?ABBREVIATIONS:[]);
   $app.innerHTML=`<section class="section"><div class="container">
     <div class="section-head"><h2>قاموس اختصارات التحاليل</h2><p>أهم الاختصارات التي ستقابلها في الروشتات والتقارير والسيستم — من ملف الاختصارات المرفق مع إثراء بالشائع في الشغل.</p></div>
-    <div class="toolbar"><input type="search" id="aq" placeholder="🔍 ابحث: CBC، كلى، درقية…"><span class="count-note" id="acount"></span></div>
+    <div class="toolbar"><input type="search" id="aq" aria-label="بحث في الاختصارات" placeholder="🔍 ابحث: CBC، كلى، درقية…"><span class="count-note" id="acount"></span></div>
     <div style="overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)"><table class="tbl"><thead><tr><th>الاختصار</th><th>المعنى بالعربي</th><th>English</th></tr></thead><tbody id="abody"></tbody></table></div>
   </div></section>`;
   const draw=()=>{
@@ -909,6 +908,17 @@ function renderSources(){
   </div></section>`;
 }
 
+/* ظهور تدريجي عند التمرير — Genjutsu entrance tokens */
+function bindReveals(){
+  const els=document.querySelectorAll('#app .card, #app .block, #app .dept-row, #app .road-step, #app .hero-img');
+  if(!els.length) return;
+  if(!('IntersectionObserver' in window)){els.forEach(e=>e.classList.add('in'));return;}
+  const io=new IntersectionObserver(entries=>{
+    entries.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+  },{threshold:.08,rootMargin:'0px 0px -30px 0px'});
+  els.forEach((el,i)=>{ el.classList.add('rv'); el.style.transitionDelay=((i%6)*70)+'ms'; io.observe(el); });
+}
+
 /* ================= ROUTER ================= */
 function setActiveNav(key){document.querySelectorAll('[data-nav]').forEach(a=>{const on=a.dataset.nav===key;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
 function router(){
@@ -929,6 +939,7 @@ function router(){
   else{renderHome();setActiveNav('home');}
   const _h=document.querySelector('#app h1, #app h2');
   if(_h){_h.setAttribute('tabindex','-1');_h.focus({preventScroll:true});}
+  bindReveals();
 }
 document.getElementById('menuBtn').addEventListener('click',()=>{const navEl=document.getElementById('mainNav');const open=navEl.classList.toggle('open');document.getElementById('menuBtn').setAttribute('aria-expanded',String(open));});
 attachAutocomplete('headQ','headSuggest');

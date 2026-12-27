@@ -4,7 +4,7 @@ const TESTS_B = [
  tube:'كأس بول معقم/نظيف', tubeHex:'#e9c46a', sample:'بول (منتصف التبول Midstream)', prep:'غسل المنطقة، أول بول صباحي الأفضل، وصول خلال ساعتين', volume:'10–20 مل',
  method:'شريط غمس Dipstick (pH، بروتين، جلوكوز، دم، كيتون، بيليروبين) + فحص ميكروسكوبي للرواسب: RBC، WBC، Casts، Crystals، بكتيريا.',
  why:['التهاب مجرى بول، كلى، حصوات، سكر (جلوكوز/كيتون بول)، متابعة حمل (بروتين).'],
- ref:[['Color','أصفر طبيعي','—'],['Appearance','رائق','—'],['pH','4.5 – 8','—'],['Specific Gravity','1.005 – 1.030','—'],['Protein','Negative','—'],['Glucose','Negative','—'],['Blood','Negative','—'],['RBC','0 – 2','/HPF'],['WBC','0 – 5','/HPF']],
+ ref:[['Color','أصفر طبيعي','—'],['Appearance','رائق','—'],['pH','4.5 – 8','—'],['Specific Gravity','1.005 – 1.030','—'],['Protein','Negative','—'],['Glucose','Negative','—'],['Blood','Negative','—'],['RBC','0 – 2','/HPF'],['WBC','0 – 5','/HPF'],['Casts','None (Hyaline قليلة قد تظهر)','—'],['Crystals','None or Few','—'],['Bacteria','None','—'],['Epithelial Cells','Few (Squamous)','/HPF'],['Yeast','None','—'],['Mucus','None / قليل','—']],
  high:['بروتين: كلى/حمل (مقدمات تسمم). دم: حصوات/التهاب/كلى. WBC وبكتيريا: UTI. جلوكوز: سكر عالٍ فوق العتبة. كاستس (Casts): ضرر كلوي داخلي.'],
  low:['Specific Gravity منخفض جدًا: بول مخفف/كلى غير مركّزة. pH قلوي مع UTI ببكتيريا محللة لليوريا.'],
  pattern:'RBC مع بروتين وكاسْـتات = مصدر كلوى (Glomerular). RBC بلا بروتين وبالم شديد = حصوة/مسالك سفلى. WBC + Nitrite + بكتيريا = UTI بنسبة عالية. جلوكوز بول بدون سكر دم عالٍ أحيانًا عتبة كلوية منخفضة في الحمل.',

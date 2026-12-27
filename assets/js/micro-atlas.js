@@ -1,10 +1,14 @@
 /* ================= LabMaster: أطلس الميكروسكوب — الوصف + الصورة الحقيقية + الاسم العلمي =================
    الصور: Wikimedia Commons (مصادر مذكورة في README). ما بلا صورة: وصف مرجعي دقيق للتعرف المجهري. */
 const MICRO_ATLAS=[
+ {test:'urine-routine', ar:'لوحة فحص البول الكامل تحت الميكروسكوب', en:'Complete Urine Examination — Microscopic Sediment Chart', img:'assets/images/micro/urine-complete-chart.webp', credit:'Pinterest — Complete Urine Examination overview (بحث: urine analysis under microscope)',
+  look:'لوحة مجمعة توضح كل ما يُفحص: خلايا صديدية وكريات حمراء وخلايا طلائية حرشفية وانتقالية وكلوية، وأسطوانات هيالينية وحبيبية وشمعية وكريات حمراء وبيضاء، وبلورات أوكسالات ويوريك أسيد وثلاثي الفوسفات وسيستين وليوسين وتيروسين وكوليسترول وبيليروبين، وبكتيريا وخميرة وخيوط مخاط.',
+  meaning:'تسلسل الفحص الكامل: جمع منتصف البول ← فيزيائي ← شريط كيميائي ← مجهري للرواسب ← تفسير وربط سريري. الطبيعي: كريات حمراء 0–2/HPF وبيضاء 0–5/HPF وأسطوانات وبلورات وبكتيريا وخميرة بلا شيء أو قليل جدًا.'},
+
  {test:'urine-routine', ar:'كرات دم حمراء في البول', en:'RBCs in Urine', img:null,
   look:'قرص دائري مقعّر المنتصف (doughnut) عديم النواة، قطره ~7µm (أصغر من كرية البيضاء)، لونه أحمر شاحب أو أصفر محمر قليلًا، وحوافه منتظمة. الخلايا المتحولة (Acanthocytes) شوكية الشكل تشير لمصدر كلوي.',
   meaning:'وجودها (Hematuria) يعني نزيفًا في أي نقطة من الكلى للمسالك: حصوة/التهاب/ورم/كبيبات. RBC مع بروتين وكاسْـتات = مصدر كلوى كبيبي (Glomerular) غالبًا.'},
- {test:'urine-routine', ar:'كرات بيضاء (خلايا صديدية)', en:'WBCs / Pus Cells in Urine', img:null,
+ {test:'urine-routine', ar:'كرات بيضاء (خلايا صديدية)', en:'WBCs / Pus Cells in Urine', img:'assets/images/micro/urine-wbc.webp', credit:'Pinterest / AAFP — WBCs and bacteria in urine under microscope',
   look:'أكبر من الحمراء (~10–12µm)، كروية ممتلئة بحبيبات دقيقة، نواتها مفصصة (متعددة الفصوص خاصة العدلات) قد تظهر بوضوح بعد إضافة حمض خليك مخفف يذيب الحمراء ويبرز نواة البيضاء.',
   meaning:'زيادتها (Pyuria) مع بكتيريا وأعراض = التهاب مسالك بولية (UTI) غالبًا. بيضاء كثيرة بلا بكتيريا ونمو عقيم = التهاب غير بكتيري (دواء/حصوة/درن مسالك).'},
  {test:'urine-routine', ar:'أسطوانات هيالينية', en:'Hyaline Casts', img:null,
@@ -13,6 +17,9 @@ const MICRO_ATLAS=[
  {test:'urine-routine', ar:'بلورات أكسالات كالسيوم', en:'Calcium Oxalate Crystals', img:'assets/images/micro/calcium-oxalate.webp', credit:'Wikimedia Commons — Calcium Oxalate Monohydrate Crystals in Urine Microscopy',
   look:'نوعان: ثنائي الهيدرات (Dihydrate) مربعات صغيرة كالظرف (Envelope) بخطوط متقاطعة من الزوايا للمنتصف، وأحادي الهيدرات (Monohydrate) بيضاوي/دمبل (Dumbbell/Oval) كما بالصورة. عديمة اللون شفافة.',
   meaning:'أكسالات الكالسيوم أشيع بلورات البول. قليلة طبيعية بالغذاء الغني بالأكسالات. كثرتها المتكررة مع تاريخ حصوات = خطر حصوة كالسيوم أكسالات (الأشيع عالميًا).'},
+ {test:'urine-routine', ar:'بلورات البول بأنواعها', en:'Urine Crystals Types', img:'assets/images/micro/urine-crystals-chart.webp', credit:'Pinterest — Urine Microscopy Crystals chart',
+  look:'أشكال البلورات حسب النوع ودرجة الحمضية: أوكسالات كالسيوم ثنائي الهيدرات كمظروف وأحادي الهيدرات كدمبل، ويوريك أسيد معيّن/وردة في الحمضي، وثلاثي الفوسفات كغطاء تابوت في القلوي، وسيستين سداسي مسطح، وليوسين كرات «عين الثور» وتيروسين إبر عنقودية في أمراض الكبد الشديدة.',
+  meaning:'البلورات تتشكل بتركيز ودرجة حمضية البول: الأوكسالات واليوريك بالحمضي، وثلاثي الفوسفات والفوسفات بالقلوي. كثرتها مع حصوات متكررة أو أنماط شاذة (سيستين/ليوسين) تحتاج متابعة طبية.'},
  {test:'urine-culture', ar:'عصيات سالبة لصبغة جرام (E. coli)', en:'Gram-Negative Rods — E. coli', img:'assets/images/micro/gram-ecoli.webp', credit:'Wikimedia Commons — E. coli gram stain',
   look:'في صبغة جرام: عصيات مستقيمة قصيرة وردية/حمراء فاتحة (سالبة لا تمسك البنفسجية)، منفردة أو أزواجًا، بلا أبواغ. على الماكونكي تنمو مستعمرات وردية مخمرة للاكتوز.',
   meaning:'الاسم العلمي للمسبب الأول لالتهاب البول (E. coli — الإشريكية القولونية). العصيات الوردية بالبول الصديدي + مزرعة غالبة = UTI نموذجية تحتاج حساسية لاختيار المضاد.'},
