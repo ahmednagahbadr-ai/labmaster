@@ -617,74 +617,6 @@ function renderVideos(){
 
 /* ================= RESULTS / INTERPRETER ================= */
 /* ===== Multi-test analyzer: parameters (adult refs; sex/pregnancy adjusted) ===== */
-const ANALYZER_PARAMS=[
- {id:'hb', label:'الهيموجلوبين Hb', unit:'g/dl', group:'صورة الدم CBC', testId:'cbc', m:[13,17], f:[12,15.5], pregF:[11,15.5], critLo:7},
- {id:'wbc', label:'كرات الدم البيضاء WBC', unit:'×10³/µL', group:'صورة الدم CBC', testId:'cbc', lo:4, hi:11, critHi:30, critLo:1},
- {id:'platelet', label:'الصفائح Platelets', unit:'×10³/µL', group:'صورة الدم CBC', testId:'cbc', lo:150, hi:400, critLo:50},
- {id:'mcv', label:'متوسط حجم الكرية MCV', unit:'fL', group:'صورة الدم CBC', testId:'cbc', lo:80, hi:100},
- {id:'neut', label:'Neutrophils %', unit:'%', group:'صورة الدم CBC', testId:'cbc', lo:40, hi:70},
- {id:'lymph', label:'Lymphocytes %', unit:'%', group:'صورة الدم CBC', testId:'cbc', lo:20, hi:45},
- {id:'eos', label:'Eosinophils %', unit:'%', group:'صورة الدم CBC', testId:'cbc', lo:1, hi:6},
- {id:'retic', label:'الشبكيات Reticulocytes', unit:'%', group:'صورة الدم CBC', testId:'reticulocyte', lo:0.5, hi:1.5},
- {id:'esr', label:'سرعة الترسيب ESR', unit:'mm/hr', group:'الالتهاب', testId:'esr', m:[0,15], f:[0,20]},
- {id:'crp', label:'CRP', unit:'mg/L', group:'الالتهاب', testId:'crp', lo:0, hi:10},
- {id:'alt', label:'ALT', unit:'U/L', group:'وظائف الكبد', testId:'lft', lo:0, hi:40},
- {id:'ast', label:'AST', unit:'U/L', group:'وظائف الكبد', testId:'lft', lo:0, hi:40},
- {id:'alp', label:'ALP', unit:'U/L', group:'وظائف الكبد', testId:'lft', lo:40, hi:130},
- {id:'ggt', label:'GGT', unit:'U/L', group:'وظائف الكبد', testId:'lft', lo:9, hi:50},
- {id:'bilit', label:'بيليروبين كلي', unit:'mg/dl', group:'وظائف الكبد', testId:'lft', lo:0.2, hi:1.2},
- {id:'bilid', label:'بيليروبين مباشر', unit:'mg/dl', group:'وظائف الكبد', testId:'lft', lo:0, hi:0.3},
- {id:'albumin', label:'الألبومين', unit:'g/dl', group:'وظائف الكبد', testId:'lft', lo:3.5, hi:5},
- {id:'inr', label:'INR', unit:'—', group:'التجلط', testId:'pt-inr', lo:0.9, hi:1.1, critHi:5},
- {id:'aptt', label:'aPTT', unit:'sec', group:'التجلط', testId:'aptt', lo:25, hi:35},
- {id:'fibrinogen', label:'فيبرينوجين', unit:'mg/dl', group:'التجلط', testId:'fibrinogen', lo:200, hi:450, critLo:100},
- {id:'creatinine', label:'الكرياتينين', unit:'mg/dl', group:'وظائف الكلى', testId:'kft', m:[0.7,1.3], f:[0.6,1.1]},
- {id:'urea', label:'اليوريا Urea', unit:'mg/dl', group:'وظائف الكلى', testId:'kft', lo:15, hi:40},
- {id:'egfr', label:'eGFR (محسوب)', unit:'ml/min', group:'وظائف الكلى', testId:'kft', lo:90, hi:999, critLo:15},
- {id:'na', label:'الصوديوم Na', unit:'mmol/L', group:'الأملاح', testId:'electrolytes', lo:135, hi:145, critLo:120, critHi:160},
- {id:'k', label:'البوتاسيوم K', unit:'mmol/L', group:'الأملاح', testId:'electrolytes', lo:3.5, hi:5.1, critLo:2.8, critHi:6},
- {id:'ca', label:'كالسيوم كلي', unit:'mg/dl', group:'الأملاح والعظام', testId:'calcium-vitd', lo:8.5, hi:10.5, critLo:6, critHi:13},
- {id:'mg', label:'المغنيسيوم', unit:'mg/dl', group:'الأملاح والعظام', testId:'mg-phosphate', lo:1.7, hi:2.2},
- {id:'phos', label:'الفوسفات', unit:'mg/dl', group:'الأملاح والعظام', testId:'mg-phosphate', lo:2.5, hi:4.5},
- {id:'vitd', label:'فيتامين D (25-OH)', unit:'ng/ml', group:'الأملاح والعظام', testId:'calcium-vitd', lo:30, hi:999},
- {id:'pth', label:'PTH', unit:'pg/ml', group:'الأملاح والعظام', testId:'pth', lo:15, hi:65},
- {id:'fbs', label:'سكر صائم FBS', unit:'mg/dl', group:'السكر', testId:'fbs', lo:70, hi:99, critLo:54, critHi:450},
- {id:'pp2h', label:'سكر بعد الأكل بساعتين', unit:'mg/dl', group:'السكر', testId:'ppbs-ogtt', lo:70, hi:140},
- {id:'hba1c', label:'التراكمي HbA1c', unit:'%', group:'السكر', testId:'hba1c', lo:0, hi:5.7},
- {id:'chol', label:'كوليسترول كلي', unit:'mg/dl', group:'الدهون', testId:'lipid', lo:0, hi:200},
- {id:'ldl', label:'LDL', unit:'mg/dl', group:'الدهون', testId:'lipid', lo:0, hi:100},
- {id:'hdl', label:'HDL', unit:'mg/dl', group:'الدهون', testId:'lipid', m:[40,999], f:[50,999]},
- {id:'tg', label:'الدهون الثلاثية TG', unit:'mg/dl', group:'الدهون', testId:'lipid', lo:0, hi:150, critHi:500},
- {id:'tsh', label:'TSH', unit:'mIU/L', group:'الغدة الدرقية', testId:'thyroid', lo:0.4, hi:4.5, pregF:[0.1,3]},
- {id:'ft4', label:'FT4', unit:'ng/dl', group:'الغدة الدرقية', testId:'thyroid', lo:0.9, hi:1.7},
- {id:'ft3', label:'FT3', unit:'pg/ml', group:'الغدة الدرقية', testId:'thyroid', lo:2.3, hi:4.2},
- {id:'antitpo', label:'Anti-TPO', unit:'IU/ml', group:'الغدة الدرقية', testId:'thyroid-antibodies', lo:0, hi:34},
- {id:'iron', label:'الحديد Serum Iron', unit:'µg/dl', group:'الحديد والفيتامينات', testId:'iron-b12', lo:60, hi:170},
- {id:'ferritin', label:'فيريتين Ferritin', unit:'ng/ml', group:'الحديد والفيتامينات', testId:'iron-b12', m:[20,250], f:[10,120]},
- {id:'tibc', label:'TIBC', unit:'µg/dl', group:'الحديد والفيتامينات', testId:'iron-b12', lo:250, hi:400},
- {id:'b12', label:'فيتامين B12', unit:'pg/ml', group:'الحديد والفيتامينات', testId:'iron-b12', lo:200, hi:900},
- {id:'folate', label:'الفولات Folate', unit:'ng/ml', group:'الحديد والفيتامينات', testId:'iron-b12', lo:5, hi:999},
- {id:'psa', label:'PSA (ذكور)', unit:'ng/ml', group:'أورام', testId:'psa', lo:0, hi:4},
- {id:'afp', label:'AFP', unit:'ng/ml', group:'أورام', testId:'afp', lo:0, hi:10},
- {id:'troponin', label:'التروبونين (حسب الطريقة)', unit:'ng/L', group:'القلب', testId:'troponin', lo:0, hi:14, critHi:100},
- {id:'acr', label:'ACR بالبول', unit:'mg/g', group:'البول', testId:'urine-acr', lo:0, hi:30},
- {id:'ldh', label:'LDH', unit:'U/L', group:'إنزيمات أخرى', testId:'ck-ldh', lo:140, hi:280},
-];
-const AN_BY_ID=Object.fromEntries(ANALYZER_PARAMS.map(p=>[p.id,p]));
-function anRange(p,sex,preg){
-  if(preg && p.pregF) return p.pregF;
-  if(sex==='female') return p.f||[p.lo,p.hi];
-  if(sex==='male') return p.m||[p.lo,p.hi];
-  return p.m||p.f||[p.lo,p.hi];
-}
-function anStatus(p,v,sex,preg){
-  const [lo,hi]=anRange(p,sex,preg);
-  if(p.critLo!==undefined && v<=p.critLo) return 'crit';
-  if(p.critHi!==undefined && v>=p.critHi) return 'crit';
-  if(v<lo) return 'low';
-  if(v>hi) return 'high';
-  return 'normal';
-}
 function renderResults(){
   document.title='قراءة النتائج والـPatterns | LabMaster';
   $app.innerHTML=`<section class="section"><div class="container">
@@ -772,8 +704,8 @@ function renderResults(){
     </div>
   </div></section>`;
   /* ===== Analyzer wiring ===== */
-  const anGroups=[...new Set(ANALYZER_PARAMS.map(p=>p.group))];
-  const anOptions=sel=>anGroups.map(g=>`<optgroup label="${esc(g)}">${ANALYZER_PARAMS.filter(p=>p.group===g).map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.label)} (${esc(p.unit)})</option>`).join('')}</optgroup>`).join('');
+  const anGroups=[...new Set(ANALYTES.map(p=>p.group))];
+  const anOptions=sel=>anGroups.map(g=>`<optgroup label="${esc(g)}">${ANALYTES.filter(p=>p.group===g).map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.label)} (${esc(p.unit)})</option>`).join('')}</optgroup>`).join('');
   const anRowsEl=document.getElementById('anRows');
   function anAddRow(pid='hb',val=''){
     const row=document.createElement('div');row.className='an-row';
@@ -803,18 +735,19 @@ function renderResults(){
     anRowsEl.querySelectorAll('.an-row').forEach(r=>{
       const pid=r.querySelector('.an-param').value;
       const v=parseFloat(r.querySelector('.an-val').value);
-      if(!isNaN(v)) entries.push({pid,v,p:AN_BY_ID[pid]});
+      if(!isNaN(v)) entries.push({pid,v,p:ANALYTE_BY_ID[pid]});
     });
     const out=document.getElementById('anOut'), report=document.getElementById('analysisReport');
     if(!entries.length){report.style.display='block';out.innerHTML='<div class="finding finding-warn"><h3>⚠️ لا توجد قيم مدخلة</h3><p>أدخل قيمة واحدة على الأقل ثم اضغط «حلّل».</p></div>';report.scrollIntoView({behavior:'smooth'});return;}
-    const flags=entries.map(e=>({...e,status:anStatus(e.p,e.v,sex,preg),range:anRange(e.p,sex,preg)}));
+    const _st={sex, ageYears:(parseFloat(document.getElementById('anAge').value)||null), pregnant:(sex==='female'&&document.getElementById('anPreg').checked), trimester:null, heightCm:null};
+    const flags=entries.map(e=>{const range=anResolve(e.pid,_st); return {...e,status:anStatus(e.p,e.v,range),range};});
     const M={}; flags.forEach(f=>{M[f.pid]=f;}); // last value wins for pattern rules; troponin exceptions below
     const val=id=>M[id]?.v, st=id=>M[id]?.status;
     const hi=id=>st(id)==='high'||st(id)==='crit', lo=id=>st(id)==='low', norm=id=>st(id)==='normal';
     const findings=[], suggestions=new Set();
     const F=(level,title,body,pts)=>findings.push({level,title,body,pts:pts||[]});
     const crits=flags.filter(f=>f.status==='crit');
-    if(crits.length) F('crit','🚨 قيم حرجة تحتاج تقييمًا طبيًا فوريًا', 'وُجدت قيم في النطاق الحرج حسب سياسات المعامل الشائعة. تحقق أولًا من سلامة العينة (خاصة البوتاسيوم من التكسير) ثم تواصل مع الطبيب فورًا ولا تنتظر.', crits.map(f=>`${f.p.label} = ${f.v} ${f.p.unit} (المجال ${f.range[0]}–${f.range[1]})`));
+    if(crits.length) F('crit','🚨 قيم حرجة تحتاج تقييمًا طبيًا فوريًا', 'وُجدت قيم في النطاق الحرج حسب سياسات المعامل الشائعة. تحقق أولًا من سلامة العينة (خاصة البوتاسيوم من التكسير) ثم تواصل مع الطبيب فورًا ولا تنتظر.', crits.map(f=>`${f.p.label} = ${f.v} ${f.p.unit} (المجال ${anRangeText(f.range)})`));
     /* Diabetes */
     const dmCrit=[]; if(M.fbs&&val('fbs')>=126)dmCrit.push('صائم ≥126'); if(M.hba1c&&val('hba1c')>=6.5)dmCrit.push('تراكمي ≥6.5%'); if(M.pp2h&&val('pp2h')>=200)dmCrit.push('بعد الأكل ≥200');
     const preDm=[]; if(M.fbs&&val('fbs')>=100&&val('fbs')<=125)preDm.push('صائم 100–125'); if(M.hba1c&&val('hba1c')>=5.7&&val('hba1c')<6.5)preDm.push('تراكمي 5.7–6.4%'); if(M.pp2h&&val('pp2h')>=140&&val('pp2h')<200)preDm.push('بعد الأكل 140–199');
@@ -930,11 +863,11 @@ function renderResults(){
     document.getElementById('analysisReport').style.display='block';
     let plain=`تقرير تحليل تعليمي — LabMaster\nالجنس: ${sex==='male'?'ذكر':'أنثى'}${preg?' (حامل)':''} | العمر: ${age||'غير مدخل'}\n`;
     const flagRows=flags.map(f=>{
-      const [l,h]=f.range;
+      const [l,h]=[f.range?f.range.lo:null, f.range?f.range.hi:null];
       const chip=f.status==='crit'?'<span class="flag-chip flag-crit">🚨 حرج</span>':f.status==='high'?'<span class="flag-chip flag-high">⬆ مرتفع</span>':f.status==='low'?'<span class="flag-chip flag-low">⬇ منخفض</span>':'<span class="flag-chip flag-normal">✓ طبيعي</span>';
       const t=TESTS_ALL.find(x=>x.id===f.p.testId);
       plain+=`${f.p.label}: ${f.v} ${f.p.unit} [${l}–${h}] — ${f.status}\n`;
-      return `<tr><td><strong>${esc(f.p.label)}</strong><br><small style="color:var(--muted)">${esc(f.p.group)}</small></td><td><strong>${f.v}</strong> ${esc(f.p.unit)}</td><td dir="ltr" style="text-align:right">${l} – ${h}</td><td>${chip}</td><td>${t?`<a href="#test/${t.id}">شرح التحليل ←</a>`:''}</td></tr>`;
+      return `<tr><td><strong>${esc(f.p.label)}</strong><br><small style="color:var(--muted)">${esc(f.p.group)}</small></td><td><strong>${f.v}</strong> ${esc(f.p.unit)}</td><td dir="ltr" style="text-align:right">${anRangeText(f.range)}</td><td>${chip}</td><td>${t?`<a href="#test/${t.id}">شرح التحليل ←</a>`:''}</td></tr>`;
     }).join('');
     findings.forEach(f=>{plain+=`\n[${f.level.toUpperCase()}] ${f.title}\n${f.body}\n`;});
     if(suggestions.size){plain+='\nتحاليل مقترح إكمالها:\n'+[...suggestions].map(s=>'- '+s).join('\n');}
