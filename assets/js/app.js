@@ -14,8 +14,8 @@ const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>'
 /* ---------- video facade -> in-site embed ---------- */
 /* فيديوهات مستضافة داخل الموقع نفسه (بدون يوتيوب) — مرخصة من Wikimedia Commons */
 const SELF_HOSTED={
- 'LC9LABPts7M':{src:'assets/videos/venipuncture-hmsb.webm', poster:'assets/images/phlebotomy.jpg', credit:'المصدر والترخيص: Wikimedia Commons — HMSB Venipuncture Skill Demonstration (Public Domain)', creditUrl:'https://commons.wikimedia.org/wiki/File:HMSB_Venipuncture_-_Skill_Demonstration.webm'},
- 'OYPB0iiJI1M':{src:'assets/videos/venipuncture-bd.webm', poster:'assets/images/order-draw-hands.jpg', credit:'المصدر والترخيص: Wikimedia Commons — BD Vacutainer venipuncture (CC BY-SA 4.0)', creditUrl:'https://commons.wikimedia.org/wiki/File:Video_of_venipuncture_(blood_draw_or_collection)_using_the_BD_Vacutainer_product..webm'}
+ 'LC9LABPts7M':{src:'assets/videos/venipuncture-hmsb.webm', poster:'assets/images/phlebotomy.webp', credit:'المصدر والترخيص: Wikimedia Commons — HMSB Venipuncture Skill Demonstration (Public Domain)', creditUrl:'https://commons.wikimedia.org/wiki/File:HMSB_Venipuncture_-_Skill_Demonstration.webm'},
+ 'OYPB0iiJI1M':{src:'assets/videos/venipuncture-bd.webm', poster:'assets/images/order-draw-hands.webp', credit:'المصدر والترخيص: Wikimedia Commons — BD Vacutainer venipuncture (CC BY-SA 4.0)', creditUrl:'https://commons.wikimedia.org/wiki/File:Video_of_venipuncture_(blood_draw_or_collection)_using_the_BD_Vacutainer_product..webm'}
 };
 function videoCard(v, title, sub){
   const vid = typeof v==='string'? v : v.id;
@@ -34,7 +34,7 @@ function openVideoModal(vid,title,opener){
   const local=SELF_HOSTED[vid];
   const wrapEl=document.getElementById('videoModalWrap');
   if(local){
-    wrapEl.innerHTML=`<video controls autoplay playsinline preload="metadata" poster="${local.poster}" style="width:100%;height:100%;display:block;background:#000"><source src="${local.src}" type="video/webm">متصفحك لا يدعم تشغيل الفيديو المدمج — جرّب متصفحًا أحدث.</video>`;
+    wrapEl.innerHTML=`<video controls autoplay playsinline preload="${vid==='LC9LABPts7M'?'none':'metadata'}" poster="${local.poster}" style="width:100%;height:100%;display:block;background:#000"><source src="${local.src}" type="video/webm">متصفحك لا يدعم تشغيل الفيديو المدمج — جرّب متصفحًا أحدث.</video>`;
   }else{
     wrapEl.innerHTML=`<iframe src="https://www.youtube.com/embed/${vid}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="${esc(title||'Video')}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
   }
@@ -155,7 +155,7 @@ function renderHome(){
         <div><b>${(typeof VIDEOS!=='undefined'?VIDEOS.length:0)}</b><span>فيديو مضمّن</span></div>
       </div>
     </div>
-    <figure class="hero-img" style="margin:0">${imgOrFallback('assets/images/hero-lab.jpg','إيدين بجوانت تحمل رف أنابيب دم ملونة على جهاز التحليل الآلي')}<figcaption style="background:rgba(11,42,74,.82);color:#cfe8ec;font-size:12px;padding:7px 14px;text-align:center">تحميل أنابيب عينات الدم على جهاز التحليل الآلي — صورة حقيقية Wikimedia Commons</figcaption></figure>
+    <figure class="hero-img" style="margin:0">${imgOrFallback('assets/images/hero-lab.webp','إيدين بجوانت تحمل رف أنابيب دم ملونة على جهاز التحليل الآلي')}<figcaption style="background:rgba(11,42,74,.82);color:#cfe8ec;font-size:12px;padding:7px 14px;text-align:center">تحميل أنابيب عينات الدم على جهاز التحليل الآلي — صورة حقيقية Wikimedia Commons</figcaption></figure>
   </div></section>
 
   <section class="section"><div class="container">
@@ -188,7 +188,7 @@ function renderHome(){
     <div class="card">
       <h3>🩸 ترتيب سحب الأنابيب — Order of Draw</h3>
       <p>الخطأ الأشهر للمبتدئ: سحب بنفسجي قبل سيترات يلوث التجلط بـEDTA. اتعلم الترتيب مرة واحدة:</p>
-      <div class="img-frame" style="margin-top:14px"><img loading="lazy" src="assets/images/order-draw-hands.jpg" alt="سحب الدم بأنابيب ملونة الأغطية بإيدين بجوانت" style="width:100%;height:185px;object-fit:cover;object-position:center 35%" onerror="this.style.display='none'"><p class="caption">أنابيب السحب الحقيقية — لون الغطاء يدل على المادة المضافة</p></div>
+      <div class="img-frame" style="margin-top:14px"><img loading="lazy" src="assets/images/order-draw-hands.webp" alt="سحب الدم بأنابيب ملونة الأغطية بإيدين بجوانت" style="width:100%;height:185px;object-fit:cover;object-position:center 35%" onerror="this.style.display='none'"><p class="caption">أنابيب السحب الحقيقية — لون الغطاء يدل على المادة المضافة</p></div>
       <div class="order-steps" style="grid-template-columns:repeat(3,1fr);margin-top:10px">${ORDER_OF_DRAW.map(t=>`<div class="order-step" style="--cap:${t.hex};--cap-t:${['#9b6dd6','#27ae60','#c0392b','#333333'].includes(t.hex)?'#fff':'#0b2a4a'}"><span class="order-num">${t.n}</span><span><strong dir="ltr">${t.name}</strong><small>${t.ar}</small></span></div>`).join('')}</div>
       <p style="margin-top:10px"><a class="btn" href="#phlebotomy">دليل السحب الكامل</a></p>
     </div>
@@ -466,7 +466,7 @@ function renderPhlebotomy(){
   <section class="section" style="padding-top:28px"><div class="container">
 
     <div class="two-col">
-      <div class="img-frame"><img loading="lazy" src="assets/images/tubes-butterfly.jpg" alt="طقم سحب دم Vacutainer بإبرة فراشة وحامل أنبوبة" style="width:100%;height:100%;object-fit:cover;object-position:center 45%;min-height:260px" onerror="this.style.display='none'"><p class="caption">طقم سحب الدم Vacutainer: إبرة فراشة (Butterfly) + حامل + أنبوبة — صورة حقيقية Wikimedia Commons</p></div>
+      <div class="img-frame"><img loading="lazy" src="assets/images/tubes-butterfly.webp" alt="طقم سحب دم Vacutainer بإبرة فراشة وحامل أنبوبة" style="width:100%;height:100%;object-fit:cover;object-position:center 45%;min-height:260px" onerror="this.style.display='none'"><p class="caption">طقم سحب الدم Vacutainer: إبرة فراشة (Butterfly) + حامل + أنبوبة — صورة حقيقية Wikimedia Commons</p></div>
       <div class="block" style="margin:0"><h2>🎬 شاهد السحب الصحيح داخل الموقع</h2>
         ${videoCard('LC9LABPts7M','Phlebotomy: Venipuncture Procedure','Medical Lab Lady Gill')}
         <div style="margin-top:14px">${videoCard('OYPB0iiJI1M','Order of Draw — ترتيب الأنابيب','RegisteredNurseRN')}</div>
@@ -476,7 +476,7 @@ function renderPhlebotomy(){
     <div class="block" style="margin-top:18px"><h2>🧭 ترتيب السحب الرسمي Order of Draw</h2>
       <p style="color:var(--muted)">السبب الحقيقي: (١) مزرعة الدم أولًا لأنها لازم تفضل معقمة، وأغطية باقي الأنابيب غير معقمة. (٢) أنبوبة السيترات قبل أنابيب السيرم لأن منشّطات التجلط الموجودة في أنابيب السيرم تلوّث اختبارات التجلط وتطوّل PT/aPTT كذبًا. (٣) EDTA قبل أنبوبة الفلورايد لأن أي أثر EDTA يرفع البوتاسيوم ويخفض الكالسيوم في عينة الجلوكوز. أي انتقال لمادة أنبوبة للأنبوبة اللي بعدها عبر الإبرة يغيّر النتيجة.</p>
       <div class="img-frame" style="max-width:920px;margin:16px auto 4px">
-        <img loading="lazy" src="assets/images/order-draw-hands.jpg" alt="إيدين بجوانت تمسكان أنابيب سحب دم أثناء السحب" style="width:100%;height:380px;object-fit:cover;object-position:center 38%" onerror="this.style.display='none'">
+        <img loading="lazy" src="assets/images/order-draw-hands.webp" alt="إيدين بجوانت تمسكان أنابيب سحب دم أثناء السحب" style="width:100%;height:380px;object-fit:cover;object-position:center 38%" onerror="this.style.display='none'">
         <p class="caption">سحب فعلي بأنابيب Vacutainer ملونة الأغطية — لاحظ اختلاف ألوان الأغطية حسب الأنبوبة (صورة حقيقية: Blood donation test tubes — Wikimedia Commons)</p>
       </div>
       <div class="order-steps">${(typeof ORDER_OF_DRAW!=='undefined'?ORDER_OF_DRAW:[]).map(t=>`<div class="order-step" style="--cap:${t.hex};--cap-t:${['#9b6dd6','#27ae60','#c0392b','#333333'].includes(t.hex)?'#fff':'#0b2a4a'}"><span class="order-num">${t.n}</span><span><strong dir="ltr">${t.name}</strong><small>${t.ar}</small></span></div>`).join('')}</div>
@@ -486,8 +486,8 @@ function renderPhlebotomy(){
     <div class="block"><h2>🧪 دليل الأنابيب الكامل Tube Guide</h2>
       <div class="toolbar" style="box-shadow:none;margin-bottom:12px"><input type="search" id="tubeq" placeholder="ابحث بلون/تحليل… بنفسجي، PT، سكر"><span class="count-note" id="tubecount"></span></div>
       <div class="two-col" style="margin-bottom:14px">
-        <div class="img-frame"><img loading="lazy" src="assets/images/blood-tubes-basket.jpg" alt="أنابيب سحب دم بنفسجية EDTA وذهبية في سلة معمل" style="width:100%;height:230px;object-fit:cover;object-position:center 60%" onerror="this.style.display='none'"><p class="caption">أنابيب حقيقية: بنفسجي EDTA (CBC) وذهبي/أصفر (سيرم) — Wikimedia Commons</p></div>
-        <div class="img-frame"><img loading="lazy" src="assets/images/phlebotomy-students.jpg" alt="طلبة سحب يتدربون على أذرع تدريب" style="width:100%;height:230px;object-fit:cover;object-position:center 35%" onerror="this.style.display='none'"><p class="caption">التدريب العملي على السحب قبل لمس مريض حقيقي</p></div>
+        <div class="img-frame"><img loading="lazy" src="assets/images/blood-tubes-basket.webp" alt="أنابيب سحب دم بنفسجية EDTA وذهبية في سلة معمل" style="width:100%;height:230px;object-fit:cover;object-position:center 60%" onerror="this.style.display='none'"><p class="caption">أنابيب حقيقية: بنفسجي EDTA (CBC) وذهبي/أصفر (سيرم) — Wikimedia Commons</p></div>
+        <div class="img-frame"><img loading="lazy" src="assets/images/phlebotomy-students.webp" alt="طلبة سحب يتدربون على أذرع تدريب" style="width:100%;height:230px;object-fit:cover;object-position:center 35%" onerror="this.style.display='none'"><p class="caption">التدريب العملي على السحب قبل لمس مريض حقيقي</p></div>
       </div>
       <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>اللون</th><th>المادة المضافة Additive</th><th>تُستخدم لـ</th><th>ملحوظة الملء والفصل</th><th>أمثلة</th></tr></thead><tbody id="tubebody"></tbody></table></div>
     </div>
@@ -509,7 +509,7 @@ function renderPhlebotomy(){
           <li><strong>مراجعة النتيجة:</strong> مقارنة بنتائج قديمة (Delta/value history) وتنبيه القيم الحرجة في دقائق على السيستم.</li>
           <li><strong>التقرير والتسليم والاحتفاظ:</strong> طباعة/إرسال وتخزين بقايا العينة حسب سياستها (ثلاجة/تجميد) لإعادة عند اللزوم.</li>
         </ol>
-        <div class="img-frame" style="margin-top:14px">${imgOrFallback('assets/images/centrifuge.jpg','جهاز طرد مركزي لفرز عينات الدم')}<p class="caption">الطرد المركزي — فصل السيرم عن الجلطة قبل التحليل</p></div>
+        <div class="img-frame" style="margin-top:14px">${imgOrFallback('assets/images/centrifuge.webp','جهاز طرد مركزي لفرز عينات الدم')}<p class="caption">الطرد المركزي — فصل السيرم عن الجلطة قبل التحليل</p></div>
         <div style="margin-top:12px">${videoCard('7vLEtK5cB8Y','Serum Extraction from Whole Blood — استخلاص السيرم من الدم','Clinical Lab Science Videos')}</div>
       </div>
       <div>

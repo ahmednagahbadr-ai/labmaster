@@ -1,6 +1,6 @@
 /* ================= LabMaster Tests — Part A ================= */
 const TESTS_A = [
-{id:'cbc', ar:'صورة دم كاملة', en:'Complete Blood Count', abbr:'CBC / CBP', dept:'hematology', icon:'🩸', img:'assets/images/cbc-tube.jpg', caption:'أنبوبة CBC بنفسجية EDTA بيد فني معمل فوق تقرير صورة الدم — Wikimedia Commons',
+{id:'cbc', ar:'صورة دم كاملة', en:'Complete Blood Count', abbr:'CBC / CBP', dept:'hematology', icon:'🩸', img:'assets/images/cbc-tube.webp', caption:'أنبوبة CBC بنفسجية EDTA بيد فني معمل فوق تقرير صورة الدم — Wikimedia Commons',
  tube:'بنفسجي EDTA', tubeHex:'#9b6dd6', sample:'دم كامل Whole Blood', prep:'لا يشترط الصيام', volume:'2–3 مل في أنبوبة بنفسجي',
  method:'جهاز عد خلايا آلي (عدّ كهربائي/ليزري + قياس الهيموجلوبين باللون)، ثم مراجعة فروق كرات الدم البيضاء Differential يدويًا أو آليًا عند الانحراف.',
  why:['فحص شامل: أنيميا، عدوى، نزيف، متابعة علاج كيماوي أو أدوية مؤثرة على النخاع.','أهم خطوة قبل التبرع بالدم وقبل العمليات ومتابعة الحمل.'],
