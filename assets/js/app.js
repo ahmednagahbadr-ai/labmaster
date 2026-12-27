@@ -359,6 +359,7 @@ function renderTestDetail(id){
       <button class="btn btn-ghost" id="bmBtn">${isBookmarked(t.id)?'⭐ محفوظ في المفضلة':'☆ احفظ في المفضلة'}</button>
       <a class="btn btn-ghost" href="#phlebotomy">قواعد السحب العامة</a>
     </div>
+    <p class="edu-note">محتوى تعليمي لفنيي وطلبة المعامل — ليس تقريرًا طبيًا ولا يغني عن تقرير معملك والطبيب المعالج.</p>
   </div></section>
 
   <section class="section" style="padding-top:28px"><div class="container">
@@ -713,6 +714,8 @@ function renderResults(){
         <button type="button" class="btn" id="anGo" style="font-size:18px;padding:12px 38px">🔍 حلّل</button>
         <button type="button" class="btn btn-ghost" id="anClear">مسح الكل</button>
       </div>
+      <p style="color:var(--muted);font-size:13.5px;margin-top:10px">هذا التقرير تعليمي لربط النتائج ببعضها وفهم الأنماط المحتملة، وليس تشخيصًا طبيًا ولا بديلًا عن تقرير المعمل والطبيب المعالج.</p>
+      <p style="color:var(--muted);font-size:13.5px;margin-top:4px">كل الأرقام اللي بتكتبها بتتحسب جوه متصفحك ولا تُرسل لأي سيرفر.</p>
     </div>
 
     <div class="block" id="analysisReport" style="display:none">

@@ -321,3 +321,5 @@ table.tbl tr:nth-child(even) td{background:#f4f9fa}
   .rep-head{break-after:avoid}
   .finding{break-inside:avoid}
 }
+
+.edu-note{color:#cfe8ec;font-size:13px;margin:12px 0 0}
