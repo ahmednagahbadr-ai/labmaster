@@ -285,10 +285,15 @@ function microAtlasBlock(t){
       <div style="padding:16px 18px">
         <h3 style="margin:0 0 2px">${esc(m.ar)}</h3>
         <p dir="ltr" style="text-align:right;color:var(--teal);font-weight:700;font-size:13px;margin:0 0 8px">${esc(m.en)}</p>
-        <p><strong>شكله تحت الميكروسكوب:</strong> ${esc(m.look)}</p>
-        <p><strong>اسمه ومعناه:</strong> ${esc(m.meaning)}</p>
+        <p><strong>شكله تحت الميكروسكوب:</strong> ${numWrap(m.look)}</p>
+        <p><strong>اسمه ومعناه:</strong> ${numWrap(m.meaning)}</p>
         <p style="font-size:11.5px;color:var(--muted);margin-bottom:0">${m.img?('الصورة الحقيقية: '+esc(m.credit||'Wikimedia Commons')):'وصف مرجعي دقيق للتعرف المجهري — تُستكمل صورته الحقيقية تباعًا.'}</p>
       </div></div>`).join('')}</div></div>`;
+}
+
+/* عزل الأرقام والمقارنات داخل النص العربي حتى لا تنعكس بالاتجاه */
+function numWrap(s){
+  return esc(s).replace(/([≥≤]\s*\d[\d.,]*(\s*–\s*\d[\d.,]*)?|\d[\d.,]*\s*–\s*\d[\d.,]*)/g,'<span class="num">$&</span>');
 }
 
 /* ================= كتابة التقرير لكل تحليل ================= */
@@ -331,8 +336,8 @@ function renderTestDetail(id){
   const t=TESTS_ALL.find(x=>x.id===id);
   if(!t){$app.innerHTML=`<div class="container section"><div class="empty">التحليل غير موجود. <a href="#tests">ارجع لكل التحاليل</a></div></div>`;return;}
   document.title=`${t.ar} (${t.abbr}) | LabMaster`;
-  const refRows=t.ref.map(r=>`<tr><td><strong>${esc(r[0])}</strong></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
-  const list=a=>`<ul>${(a||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  const refRows=t.ref.map(r=>`<tr><td><strong>${esc(r[0])}</strong></td><td><span class="num">${esc(r[1])}</span></td><td><span class="num">${esc(r[2])}</span></td></tr>`).join('');
+  const list=a=>`<ul>${(a||[]).map(x=>`<li>${numWrap(x)}</li>`).join('')}</ul>`;
   const related=TESTS_ALL.filter(x=>x.dept===t.dept&&x.id!==t.id).slice(0,3);
   $app.innerHTML=`
   <section class="detail-hero"><div class="container">
@@ -378,14 +383,14 @@ function renderTestDetail(id){
 
     <div class="block" style="margin-top:18px"><h2>٤) قراءة النتيجة — القيم الطبيعية Reference</h2>
       <table class="tbl"><thead><tr><th>المؤشر</th><th>المجال الطبيعي (بالغين)</th><th>الوحدة</th></tr></thead><tbody>${refRows}</tbody></table>
-      <p style="color:var(--muted);font-size:13.5px;margin-top:8px">⚠️ المجالات تختلف حسب المعمل والطريقة والعمر والجنس والحمل — المجال المكتوب على تقرير معملك هو المرجع الإكلينيكي.</p>
+      <p class="ref-note">القيم المرجعية هنا قيم عامة إرشادية وتختلف من معمل لآخر حسب الطريقة والجهاز والعمر والجنس والحمل — اعتمد دائمًا المجال المطبوع على تقرير معملك.</p>
       <div class="two-col" style="margin-top:14px">
         <div><h3 class="ref-hi">⬆ لو مرتفع High</h3>${list(t.high)}</div>
         <div><h3 class="ref-lo">⬇ لو منخفض Low</h3>${list(t.low)}</div>
       </div>
     </div>
 
-    <div class="block"><h2>٥) تحليل النتيجة والـPattern — المشكلة المحتملة</h2><p>${esc(t.pattern)}</p>
+    <div class="block"><h2>٥) تحليل النتيجة والـPattern — المشكلة المحتملة</h2><p>${numWrap(t.pattern)}</p>
     <p style="color:var(--muted);font-size:13.5px">التفسير هنا تعليمي لربط النتائج ببعضها وفهم الاحتمالات، وليس تشخيصًا نهائيًا — الطبيب المعالج يجمع الأعراض والفحص وباقي التحاليل.</p></div>
 
     ${microAtlasBlock(t)}
@@ -763,7 +768,7 @@ function renderResults(){
     </div>
 
     <div class="warn-box"><h2>🚨 قيم حرجة Critical Values — بلّغ فورًا</h2>
-      <p>أمثلة (سياسة معملك تحكم): بوتاسيوم ≥6.0 أو ≤2.8 · صوديوم ≤120 أو ≥160 · جلوكوز ≤54 أو ≥450–500 · تنبيه سكر <70 · كالسيوم ≤6 أو ≥13 · Hb ≤7 · صفائح ≤50 ألف مع نزيف · INR (وارفارين) ≥5 · تروبونين صاعد حاد · غازات/لاكتات حرجة. الصفتان الذهبيتان: <strong>تحقّق من سلامة العينة أولًا بسرعة، ثم بلّغ الطبيب المسؤول وسجّل من استلم البلاغ ووقته.</strong></p>
+      <p>أمثلة (سياسة معملك تحكم): بوتاسيوم <span class="num">≥6.0</span> أو <span class="num">≤2.8</span> · صوديوم <span class="num">≤120</span> أو <span class="num">≥160</span> · جلوكوز <span class="num">≤54</span> أو <span class="num">≥450–500</span> · تنبيه سكر <span class="num">&lt;70</span> · كالسيوم <span class="num">≤6</span> أو <span class="num">≥13</span> · Hb <span class="num">≤7</span> · صفائح <span class="num">≤50 ألف</span> مع نزيف · INR (وارفارين) <span class="num">≥5</span> · تروبونين صاعد حاد · غازات/لاكتات حرجة. الصفتان الذهبيتان: <strong>تحقّق من سلامة العينة أولًا بسرعة، ثم بلّغ الطبيب المسؤول وسجّل من استلم البلاغ ووقته.</strong></p>
     </div>
   </div></section>`;
   /* ===== Analyzer wiring ===== */
