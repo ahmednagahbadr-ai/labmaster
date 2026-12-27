@@ -665,12 +665,34 @@ function renderResults(){
       المجالات تتعدل حسب الجنس والحمل. هذا تحليل تعليمي منظم ولا يغني عن تقرير المعمل وتشخيص الطبيب المعالج.</p>
       <div class="an-meta">
         <label>الجنس
-          <select id="anSex"><option value="male">ذكر</option><option value="female">أنثى</option></select>
+          <select id="anSex">
+            <option value="">— اختر الجنس —</option>
+            <option value="male">ذكر</option>
+            <option value="female">أنثى</option>
+          </select>
         </label>
-        <label>العمر (سنة)
-          <input type="number" id="anAge" min="1" max="120" value="30">
+        <label>العمر
+          <span class="an-age-wrap">
+            <input type="number" id="anAge" min="0" max="120" step="1" placeholder="30">
+            <select id="anAgeUnit">
+              <option value="year">سنة</option>
+              <option value="month">شهر</option>
+            </select>
+          </span>
         </label>
-        <label class="an-check"><input type="checkbox" id="anPreg"> حامل</label>
+        <label class="an-check" id="anPregWrap" hidden>
+          <input type="checkbox" id="anPreg"> حامل
+        </label>
+        <label id="anTriWrap" hidden>الثلث
+          <select id="anTrimester">
+            <option value="1">الأول</option>
+            <option value="2">الثاني</option>
+            <option value="3">الثالث</option>
+          </select>
+        </label>
+        <label id="anHtWrap" hidden>الطول (سم)
+          <input type="number" id="anHeight" min="40" max="220" step="1" placeholder="—">
+        </label>
       </div>
       <div class="preset-btns" id="anPresets">
         <span style="font-weight:800;color:var(--navy);align-self:center">بروفايلات جاهزة:</span>
@@ -679,6 +701,9 @@ function renderResults(){
         <button type="button" data-preset="kidney">كلى وأملاح</button>
         <button type="button" data-preset="diabeteslipid">سكر ودهون</button>
         <button type="button" data-preset="thyroid">غدة درقية</button>
+        <button type="button" data-preset="iron">الحديد والفيتامينات</button>
+        <button type="button" data-preset="anemia">أنيميا كاملة</button>
+        <button type="button" data-preset="pregnancy">متابعة حمل</button>
       </div>
       <div id="anRows"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
@@ -709,43 +734,117 @@ function renderResults(){
   const anRowsEl=document.getElementById('anRows');
   function anAddRow(pid='hb',val=''){
     const row=document.createElement('div');row.className='an-row';
-    row.innerHTML=`<select class="an-param">${anOptions(pid)}</select>
-      <input type="number" step="any" class="an-val" placeholder="القيمة" value="${val}">
-      <span class="an-unit"></span>
-      <button type="button" class="an-remove" title="احذف">✕</button>`;
-    const sel=row.querySelector('.an-param'), inp=row.querySelector('.an-val'), unit=row.querySelector('.an-unit');
-    const upd=()=>{unit.textContent=AN_BY_ID[sel.value]?.unit||'';};
-    sel.addEventListener('change',upd); upd();
+    row.innerHTML=`<select class="an-param">${anOptions(pid)}</select><span class="an-unit"></span><button type="button" class="an-remove" title="احذف">✕</button>`;
+    const sel=row.querySelector('.an-param'), unit=row.querySelector('.an-unit');
+    let valEl=null;
+    const upd=()=>{unit.textContent=ANALYTE_BY_ID[sel.value]?.unit||'';};
+    function buildVal(){
+      const a=ANALYTE_BY_ID[sel.value];
+      if(valEl) valEl.remove();
+      if(a.kind==='qual'){
+        valEl=document.createElement('select'); valEl.className='an-val';
+        valEl.innerHTML=a.options.map(o=>`<option value="${o.v}">${o.ar}</option>`).join('');
+      }else{
+        valEl=document.createElement('input'); valEl.type='number'; valEl.step='any'; valEl.className='an-val'; valEl.placeholder='القيمة';
+      }
+      unit.before(valEl);
+      upd();
+      return valEl;
+    }
+    sel.addEventListener('change',()=>{buildVal();});
+    buildVal();
+    if(val && ANALYTE_BY_ID[pid].kind!=='qual') valEl.value=val;
     row.querySelector('.an-remove').addEventListener('click',()=>{row.remove(); if(!anRowsEl.children.length) anAddRow();});
     anRowsEl.appendChild(row);
-    inp.focus(); inp.select?.();
+    valEl.focus(); valEl.select?.();
   }
   anAddRow('hb'); anAddRow('wbc'); anAddRow('platelet');
   document.getElementById('anAdd').addEventListener('click',()=>anAddRow());
   document.getElementById('anClear').addEventListener('click',()=>{anRowsEl.innerHTML='';anAddRow();document.getElementById('analysisReport').style.display='none';document.getElementById('anOut').innerHTML='';});
-  const PRESETS={cbc:['hb','wbc','platelet','mcv','neut','lymph'],liver:['alt','ast','alp','ggt','bilit','bilid','albumin'],kidney:['creatinine','urea','egfr','na','k','ca'],diabeteslipid:['fbs','hba1c','chol','ldl','hdl','tg'],thyroid:['tsh','ft4','ft3','antitpo']};
+  const PRESETS = {
+    cbc:['hb','wbc','platelet','mcv','neut','lymph'],
+    liver:['alt','ast','alp','ggt','bilit','bilid','albumin'],
+    kidney:['creatinine','urea','na','k','cl','hco3','ca','acr'],
+    diabeteslipid:['fbs','hba1c','chol','ldl','hdl','tg'],
+    thyroid:['tsh','ft4','ft3','antitpo'],
+    iron:['hb','mcv','ferritin','iron','tibc','b12','folate','retic'],
+    anemia:['hb','mcv','retic','ferritin','iron','tibc','b12','folate','bilit','ldh'],
+    pregnancy:['hb','platelet','tsh','ft4','creatinine','tg','albumin','acr']
+  };
   document.querySelectorAll('#anPresets [data-preset]').forEach(b=>b.addEventListener('click',()=>{anRowsEl.innerHTML='';(PRESETS[b.dataset.preset]||[]).forEach(id=>anAddRow(id));}));
-  document.getElementById('anSex').addEventListener('change',e=>{document.getElementById('anPreg').checked=e.target.value!=='female'?false:document.getElementById('anPreg').checked;});
+  ['anSex','anAge','anAgeUnit','anPreg','anTrimester','anHeight'].forEach(id=>{
+    document.getElementById(id).addEventListener('change',()=>anSyncInputs(true));
+    document.getElementById(id).addEventListener('input',()=>anSyncInputs(true));
+  });
+  anSyncInputs(false);
+
+  function anCollectState(){
+    const sex=document.getElementById('anSex').value||null;
+    const ageRaw=parseFloat(document.getElementById('anAge').value);
+    const ageYears=isNaN(ageRaw)?null:(document.getElementById('anAgeUnit').value==='month'?ageRaw/12:ageRaw);
+    const pregnant=(sex==='female'&&document.getElementById('anPreg').checked);
+    return {
+      sex,
+      ageYears,
+      pregnant,
+      trimester: pregnant?parseInt(document.getElementById('anTrimester').value,10):null,
+      heightCm: (parseFloat(document.getElementById('anHeight').value)||null)
+    };
+  }
+  function anSyncInputs(rerun){
+    const sex=document.getElementById('anSex').value;
+    const pregWrap=document.getElementById('anPregWrap');
+    const triWrap=document.getElementById('anTriWrap');
+    const htWrap=document.getElementById('anHtWrap');
+    pregWrap.hidden = sex!=='female';
+    if(sex!=='female'){
+      document.getElementById('anPreg').checked=false;
+      document.getElementById('anTrimester').value='1';
+    }
+    triWrap.hidden = !(sex==='female'&&document.getElementById('anPreg').checked);
+    const stNow=anCollectState();
+    htWrap.hidden = !(stNow.ageYears!==null && stNow.ageYears<18);
+    if(rerun && document.getElementById('analysisReport').style.display!=='none' && document.getElementById('anOut').innerHTML) runAnalysis();
+  }
 
   function runAnalysis(){
-    const sex=document.getElementById('anSex').value;
-    const age=parseFloat(document.getElementById('anAge').value)||null;
-    const preg=sex==='female'&&document.getElementById('anPreg').checked;
+    const _state=anCollectState();
+    const sex=_state.sex;
+    const age=_state.ageYears;
+    const preg=_state.pregnant;
     const entries=[];
     anRowsEl.querySelectorAll('.an-row').forEach(r=>{
       const pid=r.querySelector('.an-param').value;
       const v=parseFloat(r.querySelector('.an-val').value);
-      if(!isNaN(v)) entries.push({pid,v,p:ANALYTE_BY_ID[pid]});
+      if(!isNaN(v)) entries.push({pid,v,p:ANALYTE_BY_ID[pid],row:r});
     });
     const out=document.getElementById('anOut'), report=document.getElementById('analysisReport');
+    if(!sex){report.style.display='block';out.innerHTML='<div class="finding finding-warn"><h3>⚠️ اختر الجنس أولًا</h3><p>اختر الجنس أولًا — المجالات المرجعية تختلف بين الرجال والسيدات.</p></div>';report.scrollIntoView({behavior:'smooth'});return;}
     if(!entries.length){report.style.display='block';out.innerHTML='<div class="finding finding-warn"><h3>⚠️ لا توجد قيم مدخلة</h3><p>أدخل قيمة واحدة على الأقل ثم اضغط «حلّل».</p></div>';report.scrollIntoView({behavior:'smooth'});return;}
-    const _st={sex, ageYears:(parseFloat(document.getElementById('anAge').value)||null), pregnant:(sex==='female'&&document.getElementById('anPreg').checked), trimester:null, heightCm:null};
-    const flags=entries.map(e=>{const range=anResolve(e.pid,_st); return {...e,status:anStatus(e.p,e.v,range),range};});
+    const _st=_state;
+    const _neonate=(_st.ageYears!==null && _st.ageYears < 1/12);
+    const _unitGuardIds=['creatinine','fbs','pp2h','ca','bilit','bilid'];
+    const flags=entries.map(e=>{
+      const range=anResolve(e.pid,_st);
+      let status=anStatus(e.p,e.v,range);
+      let suspect=null;
+      if(range && !range.unknown && range.hi!=null && e.v>=range.hi*10){
+        status='unrated';
+        suspect=_unitGuardIds.includes(e.pid)?'unit':'implausible';
+      }
+      if(_neonate) status='unrated';
+      return {...e,status,range,suspect};
+    });
+    flags.forEach(f=>{
+      if(f.row){ f.row.dataset.status=f.status; f.row.style.borderInlineStart='4px solid '+(f.status==='crit'?'#b3261e':f.status==='high'?'#e67e22':f.status==='low'?'#1b5fb4':f.status==='unrated'?'#9aa7b1':'#1e9e62'); f.row.style.borderRadius='8px'; }
+    });
     const M={}; flags.forEach(f=>{M[f.pid]=f;}); // last value wins for pattern rules; troponin exceptions below
     const val=id=>M[id]?.v, st=id=>M[id]?.status;
     const hi=id=>st(id)==='high'||st(id)==='crit', lo=id=>st(id)==='low', norm=id=>st(id)==='normal';
     const findings=[], suggestions=new Set();
     const F=(level,title,body,pts)=>findings.push({level,title,body,pts:pts||[]});
+    if(_neonate) F('info','🍼 عمر أقل من شهر — المحلل لا يفسّر هذه الفئة','مجالات حديثي الولادة تتغير بالساعة (الصفراء والهيموجلوبين والصفائح) ولا تصلح لها مجالات البالغين. اعرض النتائج على طبيب الأطفال مع عمر الساعة ووقت السحب.');
+    if(!_neonate){
     const crits=flags.filter(f=>f.status==='crit');
     if(crits.length) F('crit','🚨 قيم حرجة تحتاج تقييمًا طبيًا فوريًا', 'وُجدت قيم في النطاق الحرج حسب سياسات المعامل الشائعة. تحقق أولًا من سلامة العينة (خاصة البوتاسيوم من التكسير) ثم تواصل مع الطبيب فورًا ولا تنتظر.', crits.map(f=>`${f.p.label} = ${f.v} ${f.p.unit} (المجال ${anRangeText(f.range)})`));
     /* Diabetes */
@@ -857,7 +956,9 @@ function renderResults(){
     if(!findings.length&&flags.every(f=>f.status==='normal')) F('good','✅ لا أنماط شاذة في النتائج المدخلة',`كل المؤشرات (${flags.length}) ضمن مجالات البالغين المرجعية لجنسك${preg?' وحملك':''} ولا نمط متقاطع مقلق ظهر من المدخلات. هذا لا يعني «صحة كاملة» — الأعراض والفحص وباقي التحاليل غير المدخلة جزء من الحكم الطبي.`);
     if(entries.length<3) F('info','🧩 تحليل محدود بالمدخلات الحالية',`أدخلت ${entries.length} نتيجة فقط — أضف بقية البروفايل (صورة دم/كبد/كلى/سكر حسب سياقك) وسيتحسن دقة الأنماط كثيرًا. البروفايلات الجاهزة أعلاه تختصر الإدخال.`);
     /* suggestions from missing key tests per abnormal system */
+    }
     const sevOrder={crit:0,alert:1,warn:2,info:3,good:4};
+    if(_st.ageYears===null && !_neonate) F('warn','📅 العمر غير مدخل','المجالات المعروضة هي مجالات البالغين. الهيموجلوبين والكرياتينين وALP وWBC تتغير بالعمر بشكل يغيّر التقييم تمامًا في الأطفال والمراهقين — أدخل العمر (بالسنوات أو الأشهر) لإعادة الحساب.');
     findings.sort((a,b)=>sevOrder[a.level]-sevOrder[b.level]);
     const counts={crit:flags.filter(f=>f.status==='crit').length,high:flags.filter(f=>f.status==='high').length,low:flags.filter(f=>f.status==='low').length,normal:flags.filter(f=>f.status==='normal').length};
     document.getElementById('analysisReport').style.display='block';
@@ -867,7 +968,7 @@ function renderResults(){
       const chip=f.status==='crit'?'<span class="flag-chip flag-crit">🚨 حرج</span>':f.status==='high'?'<span class="flag-chip flag-high">⬆ مرتفع</span>':f.status==='low'?'<span class="flag-chip flag-low">⬇ منخفض</span>':'<span class="flag-chip flag-normal">✓ طبيعي</span>';
       const t=TESTS_ALL.find(x=>x.id===f.p.testId);
       plain+=`${f.p.label}: ${f.v} ${f.p.unit} [${l}–${h}] — ${f.status}\n`;
-      return `<tr><td><strong>${esc(f.p.label)}</strong><br><small style="color:var(--muted)">${esc(f.p.group)}</small></td><td><strong>${f.v}</strong> ${esc(f.p.unit)}</td><td dir="ltr" style="text-align:right">${anRangeText(f.range)}</td><td>${chip}</td><td>${t?`<a href="#test/${t.id}">شرح التحليل ←</a>`:''}</td></tr>`;
+      return `<tr><td><strong>${esc(f.p.label)}</strong><br><small style="color:var(--muted)">${esc(f.p.group)}</small>${f.suspect==='unit'?'<br><small style="color:#b3261e;font-weight:800">راجع الوحدة: القيمة تبدو بوحدة أخرى</small>':f.suspect==='implausible'?'<br><small style="color:#b3261e;font-weight:800">راجع القيمة: تبدو غير منطقية</small>':''}</td><td><strong>${f.v}</strong> ${esc(f.p.unit)}</td><td dir="ltr" style="text-align:right">${anRangeText(f.range)}</td><td>${chip}</td><td>${t?`<a href="#test/${t.id}">شرح التحليل ←</a>`:''}</td></tr>`;
     }).join('');
     findings.forEach(f=>{plain+=`\n[${f.level.toUpperCase()}] ${f.title}\n${f.body}\n`;});
     if(suggestions.size){plain+='\nتحاليل مقترح إكمالها:\n'+[...suggestions].map(s=>'- '+s).join('\n');}

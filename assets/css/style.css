@@ -261,6 +261,10 @@ table.tbl tr:nth-child(even) td{background:#f4f9fa}
 .an-meta{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:16px}
 .an-meta label{font-weight:800;color:var(--navy);font-size:14px;display:flex;flex-direction:column;gap:4px}
 .an-meta select,.an-meta input[type=number]{font:inherit;padding:9px 14px;border:1.5px solid var(--line);border-radius:999px;outline:0;background:#fbfdfe}
+.an-age-wrap{display:flex;gap:6px;align-items:center}
+.an-age-wrap input{width:86px}
+.an-age-wrap select{width:auto;padding:9px 10px}
+.an-meta label[hidden]{display:none !important}
 .an-meta input[type=number]{width:110px}
 .an-check{flex-direction:row !important;align-items:center;background:#eef7f7;border:1px solid var(--line);border-radius:999px;padding:8px 16px;cursor:pointer}
 .an-check input{width:19px;height:19px;accent-color:var(--teal)}
