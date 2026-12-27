@@ -851,33 +851,13 @@ function renderResults(){
       _engineOut.forEach(f=>findings.push(f));
     }
     findings.sort((a,b)=>sevOrder[a.level]-sevOrder[b.level]);
-    const counts={crit:flags.filter(f=>f.status==='crit').length,high:flags.filter(f=>f.status==='high').length,low:flags.filter(f=>f.status==='low').length,normal:flags.filter(f=>f.status==='normal').length};
+    const _ctxR=buildCtx(flags,_st);
+    _ctxR._flags=flags;
+    _ctxR._neonate=_neonate;
+    const _model=buildReportModel(_ctxR, flags, findings);
     document.getElementById('analysisReport').style.display='block';
-    let plain=`تقرير تحليل تعليمي — LabMaster\nالجنس: ${sex==='male'?'ذكر':'أنثى'}${preg?' (حامل)':''} | العمر: ${age||'غير مدخل'}\n`;
-    const flagRows=flags.map(f=>{
-      const [l,h]=[f.range?f.range.lo:null, f.range?f.range.hi:null];
-      const chip=f.status==='crit'?'<span class="flag-chip flag-crit">🚨 حرج</span>':f.status==='high'?'<span class="flag-chip flag-high">⬆ مرتفع</span>':f.status==='low'?'<span class="flag-chip flag-low">⬇ منخفض</span>':'<span class="flag-chip flag-normal">✓ طبيعي</span>';
-      const t=TESTS_ALL.find(x=>x.id===f.p.testId);
-      plain+=`${f.p.label}: ${f.v} ${f.p.unit} [${l}–${h}] — ${f.status}\n`;
-      return `<tr><td><strong>${esc(f.p.label)}</strong><br><small style="color:var(--muted)">${esc(f.p.group)}</small>${f.suspect==='unit'?'<br><small style="color:#b3261e;font-weight:800">راجع الوحدة: القيمة تبدو بوحدة أخرى</small>':f.suspect==='implausible'?'<br><small style="color:#b3261e;font-weight:800">راجع القيمة: تبدو غير منطقية</small>':''}</td><td><strong>${f.v}</strong> ${esc(f.p.unit)}</td><td dir="ltr" style="text-align:right">${anRangeText(f.range)}</td><td>${chip}</td><td>${t?`<a href="#test/${t.id}">شرح التحليل ←</a>`:''}</td></tr>`;
-    }).join('');
-    findings.forEach(f=>{plain+=`\n[${f.level.toUpperCase()}] ${f.title}\n${f.body}\n`;});
-    if(suggestions.size){plain+='\nتحاليل مقترح إكمالها:\n'+[...suggestions].map(s=>'- '+s).join('\n');}
-    out.innerHTML=`
-      ${counts.crit?`<div class="finding finding-crit"><h3>🚨 تنبيه: ${counts.crit} قيمة حرجة</h3><p>تأكد من سلامة العينة بسرعة ثم تواصل طبيًا فورًا — لا تنتظر إعادة مجدولة.</p></div>`:''}
-      <div class="report-summary">
-        <span class="flag-chip flag-normal">✓ طبيعي: ${counts.normal}</span>
-        <span class="flag-chip flag-high">⬆ مرتفع: ${counts.high}</span>
-        <span class="flag-chip flag-low">⬇ منخفض: ${counts.low}</span>
-        ${counts.crit?`<span class="flag-chip flag-crit">🚨 حرج: ${counts.crit}</span>`:''}
-        <span class="flag-chip flag-normal">إجمالي النتائج: ${flags.length}</span>
-        <span style="color:var(--muted)">(${sex==='male'?'ذكر':'أنثى'}${preg?' · حامل':''}${age?' · '+age+' سنة':''})</span>
-      </div>
-      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>المؤشر</th><th>النتيجة</th><th>المجال المرجعي</th><th>الحالة</th><th>مرجع التحليل</th></tr></thead><tbody>${flagRows}</tbody></table></div>
-      <h3 style="color:var(--navy);font-family:Cairo,sans-serif;margin:18px 0 10px">الأنماط المستنتجة عبر نتائجك معًا</h3>
-      ${findings.map(f=>`<div class="finding finding-${f.level}"><h3>${esc(f.title)}</h3><p>${esc(f.body)}</p>${f.pts&&f.pts.length?`<ul>${f.pts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${f.next&&f.next.length?`<p style="margin-top:6px"><strong>ما ينقص:</strong> ${esc(f.next.join('، '))}</p>`:''}</div>`).join('')}
-      ${suggestions.size?`<div class="finding finding-info"><h3>🧪 تحاليل مقترح إكمالها لإحكام الصورة</h3><ul>${[...suggestions].map(s=>`<li>${esc(s)}</li>`).join('')}</ul><p style="margin-top:6px;font-size:13px">الاقتراحات تعليمية لتوجيه سؤالك للطبيب، لا طلبات طبية تلقائية.</p></div>`:''}`;
-    out.dataset.plain=plain;
+    out.innerHTML=renderReportHTML(_model);
+    out.dataset.plain=renderReportText(_model);
     report.scrollIntoView({behavior:'smooth'});
   }
   document.getElementById('anGo').addEventListener('click',runAnalysis);
