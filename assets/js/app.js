@@ -136,7 +136,7 @@ function renderHome(){
   $app.innerHTML=`
   <section class="hero"><div class="container hero-grid">
     <div>
-      <span class="kicker" style="background:#e63946;color:#fff">137 تحليلًا · 10 أقسام · محلل نتائج ذكي</span>
+      <span class="kicker" style="background:#e63946;color:#fff">${TESTS_ALL.length} تحليلًا · ${DEPARTMENTS.length} أقسام · محلل نتائج ذكي</span>
       <h1>التحاليل الطبية… <span class="hl">من أول سحبة</span> لحد ما تفهم النتيجة</h1>
       <p>شرح عملي بالعربي مع المصطلح الإنجليزي: السحب والأنابيب، شغل المعمل خطوة بخطوة، شروط كل تحليل، قراءة النتيجة والـPattern، نوتس ذهبية وفيديو داخل الموقع لكل تحليل.</p>
       <div class="search-wrap hero-search-wrap">
@@ -145,10 +145,10 @@ function renderHome(){
       </div>
       <div class="hero-tags">${[['CBC','cbc'],['وظائف الكبد','lft'],['سكر صائم','fbs'],['β-hCG','beta-hcg'],['مزرعة بول','urine-culture'],['PSA','psa']].map(([x,id])=>`<a href="#test/${id}" title="افتح شرح ${x} مباشرة">${x} ←</a>`).join('')}</div>
       <div class="hero-stats">
-        <div><b>${TESTS_ALL.length}+</b><span>تحليلًا كاملًا</span></div>
-        <div><b>10</b><span>أقسام معمل</span></div>
-        <div><b>19</b><span>شرط تحليل</span></div>
-        <div><b>${(typeof VIDEOS!=='undefined'?VIDEOS.length:0)}+</b><span>فيديو مضمّن</span></div>
+        <div><b>${TESTS_ALL.length}</b><span>تحليلًا كاملًا</span></div>
+        <div><b>${DEPARTMENTS.length}</b><span>أقسام معمل</span></div>
+        <div><b>${CONDITIONS.length}</b><span>شرط تحليل</span></div>
+        <div><b>${(typeof VIDEOS!=='undefined'?VIDEOS.length:0)}</b><span>فيديو مضمّن</span></div>
       </div>
     </div>
     <figure class="hero-img" style="margin:0">${imgOrFallback('assets/images/hero-lab.jpg','إيدين بجوانت تحمل رف أنابيب دم ملونة على جهاز التحليل الآلي')}<figcaption style="background:rgba(11,42,74,.82);color:#cfe8ec;font-size:12px;padding:7px 14px;text-align:center">تحميل أنابيب عينات الدم على جهاز التحليل الآلي — صورة حقيقية Wikimedia Commons</figcaption></figure>
@@ -365,7 +365,7 @@ function renderTestDetail(id){
           <dt>التجهيز</dt><dd>${esc(t.prep)}</dd>
           <dt>الحجم</dt><dd>${esc(t.volume)}</dd>
         </dl>
-        ${t.img?`<div class="img-frame" style="margin-top:12px">${imgOrFallback(t.img,t.ar)}<p class="caption">أنبوبة CBC بنفسجية EDTA بيد فني معمل فوق تقرير صورة الدم — Wikimedia Commons</p></div>`:''}
+        ${t.img?`<div class="img-frame" style="margin-top:12px">${imgOrFallback(t.img,t.ar)}<p class="caption">${esc(t.caption||'')}</p></div>`:''}
         <p style="color:var(--muted);margin-top:10px">راجع صفحة <a href="#phlebotomy">السحب والأنابيب</a> لخطوات السحب العامة والترتيب ورفض العينات إن كانت هذه العينة دمًا. ${t.dept==='urine'||t.dept==='microbiology'?'التركيز هنا على طريقة جمع العينة المعقمة من الشروط.':''}</p>
       </div>
       <div class="block" style="margin:0"><h2>٣) الشغل في المعمل Method</h2><p>${esc(t.method)}</p></div>
