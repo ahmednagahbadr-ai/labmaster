@@ -338,3 +338,20 @@ table.tbl tr:nth-child(even) td{background:#f4f9fa}
 
 .contact-note{font-size:12.5px;color:var(--muted);max-width:34ch;line-height:1.7;margin:0 0 10px}
 .last-reviewed{color:#9fc6cc;font-size:12.5px;margin:6px 0 0}
+
+/* ===== Impeccable polish pass (2026-12-27): brand-preserving refinement ===== */
+.hero{background:#0d2440;background-image:radial-gradient(rgba(255,255,255,.08) 1.2px,transparent 1.3px);background-size:22px 22px}
+.hero-inline-stats{color:#bfe0ea;font-size:15px;font-weight:700;margin-top:18px}
+.section-head{text-align:right}
+.section-head p{margin:0}
+.section-head h2{position:relative;padding-bottom:12px}
+.section-head h2::after{content:'';display:block;width:72px;height:4px;border-radius:99px;background:linear-gradient(90deg,var(--red),var(--teal));margin-top:10px}
+.dept-card{position:relative;overflow:hidden}
+.dept-card::before{content:'';position:absolute;top:0;right:0;left:0;height:4px;background:linear-gradient(90deg,var(--red),var(--teal))}
+.micro-card{background:transparent;border:0;border-top:2px solid var(--line);box-shadow:none;border-radius:0}
+.micro-card img{border-radius:12px}
+.case-box{border-inline-start:1px solid #cfe3ee}
+.btn{transition:transform .18s ease,box-shadow .18s ease}
+.btn:hover{transform:translateY(-2px)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px;border-radius:6px}
+::selection{background:#0d2440;color:#fff}

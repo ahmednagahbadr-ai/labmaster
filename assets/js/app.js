@@ -148,18 +148,13 @@ function renderHome(){
         <div class="search-suggest" id="heroSuggest"></div>
       </div>
       <div class="hero-tags">${[['CBC','cbc'],['وظائف الكبد','lft'],['سكر صائم','fbs'],['β-hCG','beta-hcg'],['مزرعة بول','urine-culture'],['PSA','psa']].map(([x,id])=>`<a href="#test/${id}" title="افتح شرح ${x} مباشرة">${x} ←</a>`).join('')}</div>
-      <div class="hero-stats">
-        <div><b>${TESTS_ALL.length}</b><span>تحليلًا كاملًا</span></div>
-        <div><b>${DEPARTMENTS.length}</b><span>أقسام معمل</span></div>
-        <div><b>${CONDITIONS.length}</b><span>شرط تحليل</span></div>
-        <div><b>${(typeof VIDEOS!=='undefined'?VIDEOS.length:0)}</b><span>فيديو مضمّن</span></div>
-      </div>
+      <p class="hero-inline-stats">${TESTS_ALL.length} تحليلًا كاملًا &nbsp;·&nbsp; ${DEPARTMENTS.length} أقسام معمل &nbsp;·&nbsp; ${CONDITIONS.length} شرط تحليل &nbsp;·&nbsp; ${(typeof VIDEOS!=='undefined'?VIDEOS.length:0)} فيديو مضمّن</p>
     </div>
     <figure class="hero-img" style="margin:0">${imgOrFallback('assets/images/hero-lab.webp','إيدين بجوانت تحمل رف أنابيب دم ملونة على جهاز التحليل الآلي')}<figcaption style="background:rgba(11,42,74,.82);color:#cfe8ec;font-size:12px;padding:7px 14px;text-align:center">تحميل أنابيب عينات الدم على جهاز التحليل الآلي — صورة حقيقية Wikimedia Commons</figcaption></figure>
   </div></section>
 
   <section class="section"><div class="container">
-    <div class="section-head"><span class="kicker">مسار التعلّم</span><h2>من الصفر لحد الشغل: 5 مستويات</h2><p>الموقع مبني كما يحدث داخل المعمل بالترتيب، لا كمعلومات متفرقة.</p></div>
+    <div class="section-head"><h2>من الصفر لحد الشغل: 5 مستويات</h2><p>الموقع مبني كما يحدث داخل المعمل بالترتيب، لا كمعلومات متفرقة.</p></div>
     <div class="road">
       ${[['الأساسيات والسلامة','Biosafety وPPE واستقبال العيان والسرية','#phlebotomy'],
          ['السحب والأنابيب','Order of Draw وأنواع الأنابيب ورفض العينات','#phlebotomy'],
@@ -171,16 +166,16 @@ function renderHome(){
   </div></section>
 
   <section class="section" style="background:#fff;padding-top:44px"><div class="container">
-    <div class="section-head"><span class="kicker">الأقسام</span><h2>أقسام المعمل الرئيسية</h2></div>
+    <div class="section-head"><h2>أقسام المعمل الرئيسية</h2></div>
     <div class="grid grid-4">
       ${(typeof DEPARTMENTS!=='undefined'?DEPARTMENTS:[]).map(d=>{const n=TESTS_ALL.filter(t=>t.dept===d.key).length;return `
-      <div class="card"><div class="dept-icon">${d.icon}</div><h3>${d.ar}</h3><p style="font-size:13px;color:var(--teal);font-weight:700">${d.en}</p><p>${d.desc}</p>
+      <div class="card dept-card"><h3>${d.ar}</h3><p style="font-size:13px;color:var(--teal);font-weight:700">${d.en}</p><p>${d.desc}</p>
       <p style="margin-top:10px"><a href="#tests" data-dept-link="${d.key}">عرض ${n} تحاليل ←</a></p></div>`}).join('')}
     </div>
   </div></section>
 
   <section class="section"><div class="container">
-    <div class="section-head"><span class="kicker">الأكثر طلبًا</span><h2>تحاليل لازم تتقنها</h2></div>
+    <div class="section-head"><h2>تحاليل لازم تتقنها</h2></div>
     <div class="grid grid-3">${featured.map(testCard).join('')}</div>
   </div></section>
 
@@ -203,7 +198,7 @@ function renderHome(){
   </div></section>
 
   <section class="section"><div class="container">
-    <div class="section-head"><span class="kicker">شاهد واتعلم</span><h2>فيديوهات عملية داخل الموقع</h2><p>اضغط تشغيل ويبدأ الفيديو هنا — لا حاجة لفتح يوتيوب.</p></div>
+    <div class="section-head"><h2>فيديوهات عملية داخل الموقع</h2><p>اضغط تشغيل ويبدأ الفيديو هنا — لا حاجة لفتح يوتيوب.</p></div>
     <div class="grid grid-3">${(typeof VIDEOS!=='undefined'?VIDEOS.slice(0,3):[]).map(v=>videoCard(v)).join('')}</div>
     <p style="text-align:center;margin-top:20px"><a class="btn" href="#videos">مكتبة الفيديوهات الكاملة</a></p>
   </div></section>`;
@@ -234,7 +229,7 @@ function renderTests(){
   const dept0=sessionStorage.getItem('labmaster_dept')||'all'; sessionStorage.removeItem('labmaster_dept');
   document.title='كل التحاليل A-Z | LabMaster';
   $app.innerHTML=`<section class="section"><div class="container">
-    <div class="section-head"><span class="kicker">قاعدة التحاليل</span><h2>كل التحاليل من السحب للنتيجة</h2><p>ابحث بالعربي أو الإنجليزي أو الاختصار (CBC، LFT، β-hCG…). كل تحليل: العينة والأنبوبة، السحب، طريقة المعمل، القيم الطبيعية، تفسير العالي والواطي والـPattern، نوتس، حالة وسؤال وفيديو.</p></div>
+    <div class="section-head"><h2>كل التحاليل من السحب للنتيجة</h2><p>ابحث بالعربي أو الإنجليزي أو الاختصار (CBC، LFT، β-hCG…). كل تحليل: العينة والأنبوبة، السحب، طريقة المعمل، القيم الطبيعية، تفسير العالي والواطي والـPattern، نوتس، حالة وسؤال وفيديو.</p></div>
     <div class="toolbar">
       <div class="search-wrap" style="flex:1;min-width:230px"><input type="search" id="tq" style="width:100%" placeholder="🔍 ابحث وانت بتكتب… C ← CB ← CBC" value="${esc(q0)}" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" data-gramm="false"><div class="search-suggest" id="testsSuggest"></div></div>
       <div class="filter-btns" id="deptBtns">
@@ -562,7 +557,7 @@ function renderPhlebotomy(){
 function renderConditions(){
   document.title='شروط التحاليل 2026 | LabMaster';
   $app.innerHTML=`<section class="section"><div class="container">
-    <div class="section-head"><span class="kicker">من ملف Alfa 2026</span><h2>شروط واحتياطات التحاليل الطبية</h2><p>الصيام والامتناع والتوقيتات والتجميعات — الشروط التي تغيّر النتيجة لو أُهملت. ابحث باسم التحليل.</p></div>
+    <div class="section-head"><h2>شروط واحتياطات التحاليل الطبية</h2><p>الصيام والامتناع والتوقيتات والتجميعات — الشروط التي تغيّر النتيجة لو أُهملت. ابحث باسم التحليل.</p></div>
     <div class="toolbar"><input type="search" id="cq" placeholder="🔍 ابحث: صيام، بول، سائل منوي، PSA…"><span class="count-note" id="ccount"></span></div>
     <div class="grid grid-2" id="cgrid"></div>
   </div></section>`;
@@ -579,24 +574,20 @@ function renderConditions(){
 function renderAbbreviations(){
   document.title='قاموس الاختصارات | LabMaster';
   const abbrs=(typeof ABBREVIATIONS!=='undefined'?ABBREVIATIONS:[]);
-  const letters=['الكل',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')];
   $app.innerHTML=`<section class="section"><div class="container">
-    <div class="section-head"><span class="kicker">Diagnostic Abbreviations</span><h2>قاموس اختصارات التحاليل</h2><p>أهم الاختصارات التي ستقابلها في الروشتات والتقارير والسيستم — من ملف الاختصارات المرفق مع إثراء بالشائع في الشغل.</p></div>
-    <div class="az-index" id="azIdx">${letters.map((L,i)=>`<button data-L="${L}" class="${i===0?'on':''}">${L}</button>`).join('')}</div>
+    <div class="section-head"><h2>قاموس اختصارات التحاليل</h2><p>أهم الاختصارات التي ستقابلها في الروشتات والتقارير والسيستم — من ملف الاختصارات المرفق مع إثراء بالشائع في الشغل.</p></div>
     <div class="toolbar"><input type="search" id="aq" placeholder="🔍 ابحث: CBC، كلى، درقية…"><span class="count-note" id="acount"></span></div>
     <div style="overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)"><table class="tbl"><thead><tr><th>الاختصار</th><th>المعنى بالعربي</th><th>English</th></tr></thead><tbody id="abody"></tbody></table></div>
   </div></section>`;
-  let L='الكل';
   const draw=()=>{
     const q=document.getElementById('aq').value.trim().toLowerCase();
     const list=abbrs.filter(a=>{
       const hay=(a[0]+' '+a[1]+' '+a[2]).toLowerCase();
-      return (L==='الكل'||a[0].toUpperCase().startsWith(L)) && (!q||hay.includes(q));
+      return (!q||hay.includes(q));
     });
     document.getElementById('acount').textContent=list.length+' اختصار';
     document.getElementById('abody').innerHTML=list.length?list.map(a=>`<tr><td><strong dir="ltr" style="color:var(--teal)">${esc(a[0])}</strong></td><td>${esc(a[1])}</td><td dir="ltr" style="text-align:right">${esc(a[2])}</td></tr>`).join(''):`<tr><td colspan="3" class="empty">لا نتائج.</td></tr>`;
   };
-  document.querySelectorAll('#azIdx button').forEach(b=>b.addEventListener('click',()=>{L=b.dataset.L;document.querySelectorAll('#azIdx button').forEach(x=>x.classList.toggle('on',x===b));draw();}));
   document.getElementById('aq').addEventListener('input',draw); draw();
 }
 
@@ -606,7 +597,7 @@ function renderVideos(){
   const vids=(typeof VIDEOS!=='undefined'?VIDEOS:[]);
   const groups=typeof VIDEO_GROUPS!=='undefined'?VIDEO_GROUPS:{};
   $app.innerHTML=`<section class="section"><div class="container">
-    <div class="section-head"><span class="kicker">تعلّم بالمشاهدة</span><h2>مكتبة الفيديوهات التعليمية</h2><p>فيديوهات مضمّنة تعمل داخل الموقع مباشرة (اضغط صورة الفيديو للتشغيل هنا). ليست شرطًا أن تكون بالعربية — المهم أنها موثوقة وتصف الخطوات صح.</p></div>
+    <div class="section-head"><h2>مكتبة الفيديوهات التعليمية</h2><p>فيديوهات مضمّنة تعمل داخل الموقع مباشرة (اضغط صورة الفيديو للتشغيل هنا). ليست شرطًا أن تكون بالعربية — المهم أنها موثوقة وتصف الخطوات صح.</p></div>
     <div class="filter-btns" id="vBtns" style="justify-content:center;margin-bottom:22px">
       <button data-g="all" class="on">الكل</button>
       ${Object.entries(groups).map(([k,v])=>`<button data-g="${k}">${v}</button>`).join('')}
@@ -628,7 +619,7 @@ function renderVideos(){
 function renderResults(){
   document.title='قراءة النتائج والـPatterns | LabMaster';
   $app.innerHTML=`<section class="section"><div class="container">
-    <div class="section-head"><span class="kicker">المرحلة 4 من المسار</span><h2>ازاي تقرأ النتيجة؟ Patterns أولًا</h2><p>التحليل الواحد لا يُقرأ منعزلًا: الأنماط (Patterns) هي لغة المعمل. اقرأ الأنماط الأشهر، ثم أدخل نتائجك المتعددة في محلّل النتائج بالأسفل واضغط «حلّل».</p></div>
+    <div class="section-head"><h2>ازاي تقرأ النتيجة؟ Patterns أولًا</h2><p>التحليل الواحد لا يُقرأ منعزلًا: الأنماط (Patterns) هي لغة المعمل. اقرأ الأنماط الأشهر، ثم أدخل نتائجك المتعددة في محلّل النتائج بالأسفل واضغط «حلّل».</p></div>
 
     <div class="grid grid-2">
       <div class="block" style="margin:0"><h2>🩸 أنيميا: صنّف بـMCV</h2><div class="pattern-grid">
@@ -712,6 +703,13 @@ function renderResults(){
         <button type="button" data-preset="iron">الحديد والفيتامينات</button>
         <button type="button" data-preset="anemia">أنيميا كاملة</button>
         <button type="button" data-preset="pregnancy">متابعة حمل</button>
+        <button type="button" data-preset="cardiac">قلب ودهون</button>
+        <button type="button" data-preset="bone">عظام وهشاشة</button>
+        <button type="button" data-preset="infection">عدوى والتهاب</button>
+        <button type="button" data-preset="coagulation">تجلط ونزف</button>
+        <button type="button" data-preset="electrolytes">أملاح شاملة</button>
+        <button type="button" data-preset="liverAdv">كبد متقدم / FIB-4</button>
+        <button type="button" data-preset="diabetesFull">سكر كامل</button>
       </div>
       <div id="anRows"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
@@ -779,7 +777,14 @@ function renderResults(){
     thyroid:['tsh','ft4','ft3','antitpo'],
     iron:['hb','mcv','ferritin','iron','tibc','b12','folate','retic'],
     anemia:['hb','mcv','retic','ferritin','iron','tibc','b12','folate','bilit','ldh'],
-    pregnancy:['hb','platelet','tsh','ft4','creatinine','tg','albumin','acr']
+    pregnancy:['hb','platelet','tsh','ft4','creatinine','tg','albumin','acr'],
+    cardiac:['troponin','ldl','hdl','tg','chol','crp','fbs','hba1c'],
+    bone:['ca','vitd','pth','mg','phos','alp','albumin','creatinine'],
+    infection:['wbc','neut','lymph','eos','crp','esr','hb','platelet'],
+    coagulation:['inr','aptt','platelet','fibrinogen','hb'],
+    electrolytes:['na','k','cl','hco3','ca','mg','creatinine','urea'],
+    liverAdv:['alt','ast','alp','ggt','bilit','bilid','albumin','inr','platelet'],
+    diabetesFull:['fbs','pp2h','hba1c','creatinine','acr','chol','ldl','hdl','tg']
   };
   document.querySelectorAll('#anPresets [data-preset]').forEach(b=>b.addEventListener('click',()=>{anRowsEl.innerHTML='';(PRESETS[b.dataset.preset]||[]).forEach(id=>anAddRow(id));}));
   ['anSex','anAge','anAgeUnit','anPreg','anTrimester','anHeight'].forEach(id=>{
@@ -898,7 +903,7 @@ function renderSources(){
     ['NIDDK — GFR Equations (CKD-EPI 2021 / CKiD U25)','https://www.niddk.nih.gov/research-funding/research-programs/kidney-clinical-research-epidemiology/laboratory/glomerular-filtration-rate-equations/adults','حساب eGFR للبالغين والأطفال (يحتاج الطول تحت 18).']
   ];
   $app.innerHTML=`<section class="section"><div class="container">
-    <div class="section-head"><span class="kicker">شفافية المصادر</span><h2>المصادر والمراجع</h2><p>كل رقم وكل قاعدة على الموقع مأخوذة من مصدر منشور مذكور هنا، وما بلا مصدر صريح يُعلَّم «قيم عامة» ويحتاج تأكيد معملك. إصدار المحتوى الحالي: <span dir="ltr">${SITE_VERSION}</span>.</p></div>
+    <div class="section-head"><h2>المصادر والمراجع</h2><p>كل رقم وكل قاعدة على الموقع مأخوذة من مصدر منشور مذكور هنا، وما بلا مصدر صريح يُعلَّم «قيم عامة» ويحتاج تأكيد معملك. إصدار المحتوى الحالي: <span dir="ltr">${SITE_VERSION}</span>.</p></div>
     <div class="block"><ul>${srcs.map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a> — ${esc(s[2])}</li>`).join('')}</ul></div>
     <div class="block"><h2>ازاي تقرأ المجالات المرجعية على الموقع؟</h2><p>صفحات التحاليل تعرض مجالات عامة إرشادية تختلف من معمل لآخر حسب الطريقة والجهاز والعمر والجنس والحمل — المجال المعتمد دائمًا هو المطبوع على تقرير معملك. محلل النتائج يذكر مصدر كل مجال بجانب القيمة، وما لا مصدر معتمدًا له يظهر «غير مُقيَّم» بدل علم خاطئ.</p></div>
   </div></section>`;
