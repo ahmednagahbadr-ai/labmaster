@@ -167,9 +167,10 @@ function renderHome(){
 
   <section class="section" style="background:#fff;padding-top:44px"><div class="container">
     <div class="section-head"><h2>أقسام المعمل الرئيسية</h2></div>
-    <div class="dept-list">
+    <div class="grid grid-4">
       ${(typeof DEPARTMENTS!=='undefined'?DEPARTMENTS:[]).map(d=>{const n=TESTS_ALL.filter(t=>t.dept===d.key).length;return `
-      <a class="dept-row" href="#tests" data-dept-link="${d.key}"><span class="dept-row-main"><strong>${d.ar}</strong><small>${d.desc}</small></span><span class="dept-row-en" dir="ltr">${d.en}</span><span class="dept-row-count">${n} تحليل</span><span class="dept-row-arrow">←</span></a>`}).join('')}
+      <div class="card"><div class="dept-icon">${d.icon}</div><h3>${d.ar}</h3><p style="font-size:13px;color:var(--teal);font-weight:700">${d.en}</p><p>${d.desc}</p>
+      <p style="margin-top:10px"><a href="#tests" data-dept-link="${d.key}">عرض ${n} تحاليل ←</a></p></div>`}).join('')}
     
     </div>
   </div></section>
@@ -475,6 +476,25 @@ function renderPhlebotomy(){
       </div>
       <div class="order-steps">${(typeof ORDER_OF_DRAW!=='undefined'?ORDER_OF_DRAW:[]).map(t=>`<div class="order-step" style="--cap:${t.hex};--cap-t:${['#9b6dd6','#27ae60','#c0392b','#333333'].includes(t.hex)?'#fff':'#0b2a4a'}"><span class="order-num">${t.n}</span><span><strong dir="ltr">${t.name}</strong><small>${t.ar}</small></span></div>`).join('')}</div>
       <div class="warn-box" style="margin:16px 0 0"><h2>قاعدة العقل</h2><p style="margin:0">لو سحبت سرنجة وملأت الأنابيب منها: املأ مزرعة الدم ثم <strong>السيترات</strong>؟ لا — الترتيب نفسه مع السرنجة: سيترات ← سيرم ← هيبارين ← EDTA ← رمادي، وتجنب الحقن العنيف الذي يكسر الكريات. ولو عندك أنبوبة EDTA واحدة لـCBC وسيترات لـPT: اجعل السيترات أولًا دائمًا.</p></div>
+    </div>
+
+    <div class="block"><h2>🦴 تشريح الأوردة وأماكن السحب — بالغين وأطفال</h2>
+      <div class="two-col">
+        <div class="img-frame"><img loading="lazy" src="assets/images/anatomy-adult.webp" alt="ذراع تدريب عليها تورنيكيته في مكان السحب الوريدي" style="width:100%;height:255px;object-fit:cover" onerror="this.remove()"><p class="caption">ذراع تدريب بالتورنيكيته أعلى المرفق — Wikimedia Commons (Phlebotomy training arm)</p>
+          <div style="padding:14px 18px"><strong>البالغون — ترتيب الاختيار:</strong><ul>
+            <li><b>Median Cubital (المرفقي الأوسط):</b> الاختيار الأول — وريد كبير ثابت وبعيد نسبيًا عن الشريان والعصب.</li>
+            <li><b>Cephalic (الرأسي):</b> جهة الإبهام في الساعد وظهر اليد.</li>
+            <li><b>Basilic (البازيليكي):</b> جهة الخنصر — أعمق وقريب من الشريان العضدي والعصب الأوسط، يُستخدم بحذر.</li>
+            <li><b>أوردة ظهر اليد:</b> بديل عند صعوبة مرفق اليد، غالبًا بإبرة فراشة صغيرة.</li>
+            <li>تجنّب: ذراع المحاليل الوريدية، ذراع ناسور الغسيل الكلوي، الجلد المحروق أو الملتهب، والقدم إلا بأمر طبيب (حذر مع السكري وأمراض الأوعية).</li>
+          </ul></div></div>
+        <div class="img-frame"><img loading="lazy" src="assets/images/anatomy-infant.webp" alt="سحب دم من كعب رضيع على كارت ترشيح" style="width:100%;height:255px;object-fit:cover" onerror="this.remove()"><p class="caption">سحب كعب الرضيع (Heel Prick) على كارت الترشيح — Wikimedia Commons (Phenylketonuria testing)</p>
+          <div style="padding:14px 18px"><strong>الأطفال والرضع:</strong><ul>
+            <li><b>الكعب:</b> للرضع (خاصة أقل من سنة) — السطح الأخمصي الجانبي، مع تدفئة الكعب 3–5 دقائق ومسح أول قطرة دم.</li>
+            <li><b>إصبع الوسطى/الحلقة:</b> للأطفال الأكبر — من جانب الإصبع لا من الطرف.</li>
+            <li><b>عمق الوخز محدود بعمر الكعب</b> ولا عصر قوي للكعب (يُخفّف العينة بالسائل النسيجي ويكسّر الكريات فيبطل العدّ والهيموجلوبين).</li>
+          </ul></div></div>
+      </div>
     </div>
 
     <div class="block"><h2>🧪 دليل الأنابيب الكامل Tube Guide</h2>
