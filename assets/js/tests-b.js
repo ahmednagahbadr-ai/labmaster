@@ -57,7 +57,7 @@ const TESTS_B = [
  video:'zGVuXPJLuuw'},
 
 {id:'stool-occult', ar:'دم خفي في البراز', en:'Fecal Occult Blood', abbr:'FOBT / FIT', dept:'microbiology', icon:'🩸',
- tube:'علبة براز', tubeHex:'#a1887f', sample:'براز', prep:'تجنب لحم أحمر وفيتامين C قبل FIT/Guaiac حسب نوع الاختبار', volume:'جزء صغير من مناطق مختلفة',
+ tube:'علبة براز', tubeHex:'#a1887f', sample:'براز', prep:'FIT بلا شروط غذائية؛ Guaiac فقط: تجنب لحم أحمر وفيتامين C لمدة 48 ساعة', volume:'جزء صغير من مناطق مختلفة',
  method:'FIT مناعي يكشف هيموجلوبين الإنسان (لا يتأثر بالغذاء)، وGuaiac كيميائي يكشف الدم عبر نشاط بيروكسيداز الهيم — ولذلك يتأثر باللحوم وفيتامين C.',
  why:['غربلة سرطان قولون، نقص حديد غير مفسر، نزيف هضمي سفلي خفي.'],
  ref:[['FIT','أقل من الحد (Negative)','ng/ml'],['Guaiac','Negative','—']],
