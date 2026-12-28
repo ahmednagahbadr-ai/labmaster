@@ -650,7 +650,7 @@ async function handleGoogleCredential(resp){
   const r=await fbSignInWithGoogle(resp&&resp.credential);
   if(!r.ok){fail('تعذّر الدخول بجوجل دلوقتي — جرّب تاني أو ادخل بالإيميل والرمز'); return;}
   loginWithEmail(r.email,r.displayName||'');
-  updateCurrent(p=>{p._fbUid=r.uid; if(_fbToken&&_fbToken.refreshToken)p._fbRefresh=_fbToken.refreshToken;});
+  updateCurrent(p=>{p._fbUid=r.uid; p.authProvider='google'; p.communityVerified=true; if(_fbToken&&_fbToken.refreshToken)p._fbRefresh=_fbToken.refreshToken;});
   const pin=(document.getElementById('authPin')?.value||'').trim();
   if(pin){
     const pr2=await pullSyncWithPin(pin);
@@ -729,7 +729,39 @@ async function ensureCommunityAuth(){
   let tok=(_fbToken&&_fbToken.idToken)?_fbToken.idToken:await fbAccessToken();
   if(!tok&&syncPinCached()){const a=await fbSignIn(pr.email,syncPinCached(),false); if(a.ok) tok=_fbToken.idToken;}
   if(!tok) return {ok:false,msg:'relogin'};
+  const pr2=currentProfile();
+  if(!(pr2.authProvider==='google'||pr2.communityVerified===true)) return {ok:false,msg:'need-gmail'};
   return {ok:true,uid:pr._fbUid};
+}
+async function sendCommunityVerifyLink(){
+  const pr=currentProfile(); const msg=document.getElementById('verifyMsg');
+  const setMsg=t=>{if(msg)msg.textContent=t;};
+  if(!pr||!fbConfig()){setMsg('ادخل الأول بحسابك عشان نبعتلك لينك التأكيد.');return;}
+  setMsg('جارٍ إرسال لينك التأكيد...');
+  try{
+    const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:sendSignInLink?key='+fbConfig().apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:pr.email,continueUrl:location.origin+location.pathname+'#community',canHandleCodeInApp:true})});
+    const j=await r.json().catch(()=>({}));
+    if(j&&!j.error) setMsg('اتبعتلّك لينك التأكيد على '+pr.email+' — افتحه من إيميلك وهتدخل المجتمع على طول.');
+    else setMsg('تعذّر إرسال اللينك دلوقتي — جرّب تاني أو ادخل بجوجل مباشرة.');
+  }catch(e){setMsg('تعذّر إرسال اللينك دلوقتي — جرّب تاني أو ادخل بجوجل مباشرة.');}
+}
+async function handleEmailLinkReturn(){
+  try{
+    const qs=new URLSearchParams(location.search);
+    const oob=qs.get('oobCode'); const mode=qs.get('mode');
+    if(!oob||mode!=='signIn') return;
+    const email=sessionEmail();
+    try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
+    if(!email||!fbConfig()) return;
+    const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithEmailLink?key='+fbConfig().apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({oobCode:oob,email:email,returnSecureToken:true})});
+    const j=await r.json().catch(()=>({}));
+    if(j&&j.idToken){
+      _fbToken={idToken:j.idToken,refreshToken:j.refreshToken,uid:j.localId,email:email};
+      if(!currentProfile()) loginWithEmail(email,'');
+      updateCurrent(p=>{p._fbUid=j.localId; p._fbRefresh=j.refreshToken; p.communityVerified=true; if(!p.authProvider)p.authProvider='email';});
+      updateAuthUI();
+    }
+  }catch(e){}
 }
 async function ensurePublicProfile(uid){
   const g=await fbRest('GET','publicProfiles/'+uid);
@@ -898,13 +930,24 @@ async function handleJoinLink(param){
     openPrivateChat(cid);
   }catch(e){}
 }
-function renderCommunityGate(relogin){
+function renderCommunityGate(kind){
   const el=document.getElementById('communityApp'); if(!el) return;
-  el.innerHTML=`<div class="block" style="text-align:center"><h2>💬 المجتمع محتاج حساب موثّق</h2><p>${relogin?'جلستك السحابية انتهت على الجهاز ده — ادخل تاني بالإيميل والرمز أو بجوجل عشان تكمل في المجتمع.':'المجتمع لأي حد سجّل حساب على الموقع. فعّل حسابك السحابي مرة واحدة (من قائمتي ← تفعيل المزامنة برمز، أو الدخول بجوجل)، وبعدها هتقدر تنشر وتسأل وترد وتعمل مجتمعات خاصة.'}</p><p><button class="btn" type="button" data-open-auth>دخول / إنشاء حساب</button> <a class="btn btn-ghost" href="#myhub">فتح قائمتي</a></p></div>`;
+  let head='💬 المجتمع محتاج حساب موثّق', body='', actions='';
+  if(kind==='need-gmail'){
+    body='المجتمع هنا متاح فقط لمن دخل بحساب جيميل (Google)، أو أكّد ملكية إيميله. حسابك الحالي (إيميل ورمز مزامنة) لا يكفي وحده للمجتمع — إما ادخل بجوجل من نافذة الدخول، أو أكّد إيميلك: هنبعتلك لينك تأكيد على إيميلك، افتحه وهتدخل المجتمع مباشرة.';
+    actions='<p><button class="btn" type="button" data-send-verify>✉ ابعتلي لينك التأكيد على إيميلي</button> <button class="btn btn-ghost" type="button" data-open-auth>الدخول بجوجل / بالإيميل</button></p><p id="verifyMsg" style="font-weight:800;color:var(--teal)"></p>';
+  }else if(kind==='relogin'){
+    body='جلستك السحابية انتهت على الجهاز ده — ادخل تاني بالإيميل والرمز أو بجوجل عشان تكمل في المجتمع.';
+    actions='<p><button class="btn" type="button" data-open-auth>دخول / إنشاء حساب</button> <a class="btn btn-ghost" href="#myhub">فتح قائمتي</a></p>';
+  }else{
+    body='المجتمع لأي حد سجّل حساب على الموقع. فعّل حسابك السحابي مرة واحدة (من قائمتي ← تفعيل المزامنة برمز، أو الدخول بجوجل)، وبعدها هتقدر تنشر وتسأل وترد وتعمل مجتمعات خاصة.';
+    actions='<p><button class="btn" type="button" data-open-auth>دخول / إنشاء حساب</button> <a class="btn btn-ghost" href="#myhub">فتح قائمتي</a></p>';
+  }
+  el.innerHTML=`<div class="block" style="text-align:center"><h2>${head}</h2><p>${body}</p>${actions}</div>`;
 }
 async function initCommunity(){
   const auth=await ensureCommunityAuth();
-  if(!auth.ok){ renderCommunityGate(auth.msg==='relogin'); return false; }
+  if(!auth.ok){ renderCommunityGate(auth.msg==='relogin'?'relogin':auth.msg==='need-gmail'?'need-gmail':''); return false; }
   _comm.uid=auth.uid;
   _comm.profile=await ensurePublicProfile(auth.uid);
   if(!_comm.profile){ renderCommunityGate(true); return false; }
@@ -1721,6 +1764,7 @@ document.addEventListener('click',async e=>{
   const fav=e.target.closest('[data-fav]');
   if(fav){e.preventDefault(); toggleBookmark(fav.dataset.fav); return;}
   if(e.target.closest('[data-open-auth]')){openAuthModal(); return;}
+  if(e.target.closest('[data-send-verify]')){sendCommunityVerifyLink(); return;}
   const ctab=e.target.closest('[data-comm-tab]'); if(ctab){switchCommTab(ctab.dataset.commTab); return;}
   const crep=e.target.closest('[data-reply]'); if(crep){_comm.replyTo=crep.dataset.reply; updateReplyLabels(); const ta=document.getElementById(_comm.current==='main'?'commTextMain':'commTextPriv'); if(ta){ta.focus(); ta.scrollIntoView({block:'center'});} return;}
   if(e.target.closest('[data-reply-cancel]')){_comm.replyTo=null; updateReplyLabels(); return;}
@@ -1757,4 +1801,4 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('hashchange',router);
 updateAuthUI();
-router();
+handleEmailLinkReturn().finally(()=>router());
