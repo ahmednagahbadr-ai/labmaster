@@ -880,6 +880,9 @@ function openPrivateChat(cid){
   const c=_comm.communities.find(x=>x._id===cid); if(!c) return;
   _comm.current=cid; _comm.replyTo=null; updateReplyLabels();
   const wrap=document.getElementById('privateChatWrap'); if(wrap) wrap.hidden=false;
+  const privP=document.getElementById('commPrivatePanel'); if(privP) privP.hidden=false;
+  const mainP=document.getElementById('commMainPanel'); if(mainP) mainP.hidden=true;
+  document.querySelectorAll('[data-comm-tab]').forEach(b=>b.classList.toggle('on',b.dataset.commTab==='private'));
   const listWrap=document.getElementById('commListWrap'); if(listWrap) listWrap.hidden=true;
   const title=document.getElementById('privateChatTitle'); if(title) title.textContent='💬 '+c.name;
   loadCommunityMessages(cid);
