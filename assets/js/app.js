@@ -1739,7 +1739,8 @@ function setActiveNav(key){document.querySelectorAll('[data-nav]').forEach(a=>{c
 function router(){
   if(window.__chatTimer){clearInterval(window.__chatTimer);window.__chatTimer=null;}
   const h=location.hash.replace(/^#/,'')||'home';
-  const [page,arg]=h.split('/');
+  const [rawPage,arg]=h.split('/');
+  const page=rawPage.split('?')[0];
   document.getElementById('mainNav').classList.remove('open');
   document.getElementById('menuBtn')?.setAttribute('aria-expanded','false');
   window.scrollTo({top:0});
