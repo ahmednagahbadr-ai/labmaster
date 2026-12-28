@@ -685,7 +685,7 @@ function fbValEnc(v){
   if(Array.isArray(v)) return {arrayValue:{values:v.map(fbValEnc)}};
   return {mapValue:{fields:fbFieldsEnc(v)}};
 }
-function fbFieldsEnc(obj){const f={}; Object.keys(obj||{}).forEach(k=>{f[k]=fbValEnc(obj[k])}); return {fields:f};}
+function fbFieldsEnc(obj){const f={}; Object.keys(obj||{}).forEach(k=>{f[k]=fbValEnc(obj[k])}); return f;}
 function fbUnwrapVal(v){
   if(!v||typeof v!=='object') return null;
   if('stringValue' in v) return v.stringValue;
