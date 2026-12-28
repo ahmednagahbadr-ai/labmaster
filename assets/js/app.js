@@ -751,13 +751,13 @@ async function ensureMainCommunity(uid){
 }
 function commMsgHTML(m,isReply){
   const mine=m.authorUid===_comm.uid;
-  const name=m.anonymous?(mine?'أنت (مجهول للآخرين)':'شخص مجهول'):(m.authorName||'عضو');
-  const initial=(m.anonymous&&!mine)?'؟':(String(m.authorName||'ع').trim().charAt(0)||'ع');
+  const name=(m.authorName||'عضو')+(mine?' (أنت)':'');
+  const initial=String(m.authorName||'ع').trim().charAt(0)||'ع';
   let actions='';
   if(!isReply) actions+=`<button class="btn btn-ghost btn-small" type="button" data-reply="${m._id}">↩ رد</button>`;
   if(mine) actions+=`<button class="btn btn-ghost btn-small" type="button" data-msg-edit="${m._id}">تعديل</button><button class="btn btn-ghost btn-small danger" type="button" data-msg-del="${m._id}">حذف</button>`;
   const editBox=_comm.editing===m._id?`<div style="margin-top:10px"><textarea class="note-edit" id="editMsgText" rows="3">${esc(m.body)}</textarea><div class="note-actions"><button class="btn btn-small" type="button" data-msg-save="${m._id}">حفظ التعديل</button><button class="btn btn-ghost btn-small" type="button" data-msg-cancel>إلغاء</button></div></div>`:'';
-  return `<div class="chat-msg ${isReply?'chat-reply':''}" data-mid="${m._id}"><div class="avatar-sm ${m.anonymous?'anon':''}" aria-hidden="true">${esc(initial)}</div><div class="chat-body"><div class="chat-head"><strong>${esc(name)}</strong><span class="note-date">${fmtDateTime(m.createdAt)}</span></div><p class="chat-text">${esc(m.body).replace(/\n/g,'<br>')}</p><div class="note-actions">${actions}</div>${editBox}</div></div>`;
+  return `<div class="chat-msg ${isReply?'chat-reply':''}" data-mid="${m._id}"><div class="avatar-sm" aria-hidden="true">${esc(initial)}</div><div class="chat-body"><div class="chat-head"><strong>${esc(name)}</strong><span class="note-date">${fmtDateTime(m.createdAt)}</span></div><p class="chat-text">${esc(m.body).replace(/\n/g,'<br>')}</p><div class="note-actions">${actions}</div>${editBox}</div></div>`;
 }
 function commListHTML(msgs){
   if(!msgs.length) return '<div class="block empty">لسه مفيش رسائل هنا — اكتب أول رسالة أو سؤال تحت.</div>';
@@ -789,13 +789,12 @@ function updateReplyLabels(){
 }
 async function postCommunityMessage(cid){
   const suffix=cid==='main'?'Main':'Priv';
-  const ta=document.getElementById('commText'+suffix); const anonEl=document.getElementById('commAnon'+suffix);
+  const ta=document.getElementById('commText'+suffix);
   if(!ta) return;
   const text=ta.value.trim(); if(!text) return;
-  const anon=anonEl?anonEl.checked:!!(_comm.profile&&_comm.profile.anonymousDefault);
   const comm=cid==='main'?_comm.main:_comm.communities.find(c=>c._id===cid);
   const mid='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-  const data={communityId:cid,commPrivate:cid!=='main',memberUids:(comm&&comm.memberUids)||[_comm.uid],authorUid:_comm.uid,authorName:anon?'شخص مجهول':((_comm.profile&&_comm.profile.displayName)||'عضو'),anonymous:!!anon,body:text,replyTo:_comm.replyTo||null,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+  const data={communityId:cid,commPrivate:cid!=='main',memberUids:(comm&&comm.memberUids)||[_comm.uid],authorUid:_comm.uid,authorName:((_comm.profile&&_comm.profile.displayName)||'عضو'),anonymous:false,body:text,replyTo:_comm.replyTo||null,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
   const r=await fbRest('POST','communities/'+cid+'/messages?documentId='+mid,{fields:fbFieldsEnc(data)});
   if(r.ok){ta.value=''; _comm.replyTo=null; updateReplyLabels(); await loadCommunityMessages(cid);}
   else { const lbl=document.getElementById(cid==='main'?'replyLabelMain':'replyLabelPriv'); if(lbl) lbl.textContent='تعذّر النشر دلوقتي — جرّب تاني'; }
@@ -920,7 +919,6 @@ async function initCommunity(){
       <div style="flex:1;min-width:220px">
         <label for="commDisplayName" style="font-weight:800">اسمك في المجتمع</label>
         <input id="commDisplayName" type="text" value="${esc(_comm.profile.displayName||'')}" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-top:6px">
-        <label class="an-check" style="margin-top:10px"><input type="checkbox" id="commAnonDefault" ${anonDef?'checked':''}> أنشر كمجهول افتراضيًا (أقدر أغيرها في كل رسالة)</label>
         <div class="note-actions"><button class="btn btn-ghost btn-small" type="button" id="commSaveProfile">حفظ بياناتي</button><span class="chip chip-test" dir="ltr">ID: ${esc(_comm.profile.shortId||'')}</span><button class="btn btn-ghost btn-small" type="button" data-copy-comm="${esc(_comm.profile.shortId||'')}">نسخ الـID</button></div>
         <p class="note-date" style="margin-top:6px">ابعت الـID ده لصحابك عشان يضيفوك في مجتمعاتهم الخاصة، أو ابحث عنهم بنفس الـID من مجتمعك.</p>
       </div>
@@ -931,13 +929,12 @@ async function initCommunity(){
       <button class="btn btn-ghost" type="button" data-comm-tab="private">🔒 مجتمعاتي الخاصة</button>
     </div>
     <div id="commMainPanel">
-      <div class="block"><h2>المجتمع العام</h2><p style="color:var(--muted)">لكل الأعضاء المسجلين — اسأل سؤال، شارك معلومة مفيدة من شغلك، ورد على غيرك. تقدر تنشر باسمك أو كمجهول.</p>
+      <div class="block"><h2>المجتمع العام</h2><p style="color:var(--muted)">لكل الأعضاء المسجلين — اسأل سؤال، شارك معلومة مفيدة من شغلك، ورد على غيرك.</p>
         <div id="commMessagesMain" class="chat-box"><div class="block empty">جارٍ تحميل الرسائل...</div></div>
         <form id="commFormMain" class="note-form">
           <div id="replyLabelMain" class="note-date"></div>
           <label for="commTextMain">رسالة جديدة للمجتمع</label>
           <textarea id="commTextMain" rows="3" placeholder="اكتب سؤالك أو معلومتك هنا... مثال: لو العينة hemolyzed والبوتاسيوم عالي، بتعملوا ايه في معملكم؟"></textarea>
-          <label class="an-check" style="margin-top:8px"><input type="checkbox" id="commAnonMain" ${anonDef?'checked':''}> نشر كمجهول — اسمي مش هيظهر للناس</label>
           <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit">نشر في المجتمع</button><button class="btn btn-ghost" type="button" data-refresh-comm>⟳ تحديث الرسائل</button></div>
         </form>
       </div>
@@ -955,7 +952,6 @@ async function initCommunity(){
             <div id="replyLabelPriv" class="note-date"></div>
             <label for="commTextPriv">رسالة في المجتمع الخاص</label>
             <textarea id="commTextPriv" rows="3" placeholder="اكتب رسالتك لأعضاء المجتمع..."></textarea>
-            <label class="an-check" style="margin-top:8px"><input type="checkbox" id="commAnonPriv" ${anonDef?'checked':''}> نشر كمجهول داخل المجتمع</label>
             <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit">نشر</button><button class="btn btn-ghost" type="button" data-refresh-comm>⟳ تحديث</button></div>
           </form>
         </div>
@@ -963,7 +959,7 @@ async function initCommunity(){
     </div>`;
   document.getElementById('commSaveProfile').addEventListener('click',async()=>{
     const nm=document.getElementById('commDisplayName').value.trim()||_comm.profile.displayName;
-    const data=Object.assign({},_comm.profile,{displayName:nm,anonymousDefault:document.getElementById('commAnonDefault').checked,updatedAt:new Date().toISOString()});
+    const data=Object.assign({},_comm.profile,{displayName:nm,anonymousDefault:false,updatedAt:new Date().toISOString()});
     const r=await fbRest('PATCH','publicProfiles/'+_comm.uid,{fields:fbFieldsEnc(data)});
     if(r.ok)_comm.profile=data;
   });
@@ -981,7 +977,7 @@ function renderCommunity(){
   document.title='المجتمع | LabMaster';
   _comm={uid:null,profile:null,main:null,current:'main',replyTo:null,editing:null,communities:[],messages:[]};
   const pr=currentProfile();
-  $app.innerHTML=`<section class="section"><div class="container"><div class="section-head"><h2>💬 مجتمع LabMaster</h2><p>اسأل، شارك معلومة من شغلك، ورد على زملائك — وباسمك أو كمجهول كما تختار. واعمل مجتمعك الخاص وادعُ فيه اللي تختاره.</p></div><div id="communityApp"><div class="block empty">جارٍ تجهيز المجتمع...</div></div></div></section>`;
+  $app.innerHTML=`<section class="section"><div class="container"><div class="section-head"><h2>💬 مجتمع LabMaster</h2><p>اسأل، شارك معلومة من شغلك، ورد على زملائك باسمك مباشرة. واعمل مجتمعك الخاص وادعُ فيه اللي تختاره.</p></div><div id="communityApp"><div class="block empty">جارٍ تجهيز المجتمع...</div></div></div></section>`;
   if(!pr){ renderCommunityGate(false); return; }
   initCommunity();
 }
