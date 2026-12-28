@@ -1,5 +1,5 @@
 /* ================= LabMaster SPA ================= */
-const ALL_TESTS = [...(window.TESTS_A||[]), ...(window.TESTS_B||[])];
+
 // data.js/tests define consts in global scope (classic scripts) — fallback names:
 const TESTS_ALL = (typeof TESTS_A!=='undefined'? TESTS_A:[]).concat(
   typeof TESTS_B!=='undefined'? TESTS_B:[],
