@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Cairo:wght@600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261227j">
+<link rel="stylesheet" href="assets/css/style.css?v=20261227k">
 <meta name="author" content="Ahmed Nagah">
 <link rel="icon" type="image/webp" href="assets/images/logo-mark.webp">
 </head>
@@ -119,6 +119,8 @@
     <input id="authName" type="text" placeholder="اسمك" autocomplete="name">
     <label for="authEmail">الإيميل</label>
     <input id="authEmail" type="email" dir="ltr" placeholder="name@mail.com" autocomplete="email" required>
+    <label for="authPin">رمز المزامنة السحابية (لو مفعّل على حسابك)</label>
+    <input id="authPin" type="password" autocomplete="current-password" placeholder="اتركه فاضي لو المزامنة مش مفعّلة">
     <p class="auth-error" id="authError" hidden></p>
     <button class="btn" type="submit" style="width:100%;margin-top:16px">دخول / إنشاء ملفي</button>
     <p class="auth-note">من غير باسورد: ملفك (المفضلة + النوتات) بيتحفظ على متصفح هذا الجهاز مربوطًا بإيميلك، فافتح بنفس الإيميل على نفس الجهاز هتلاقي حاجاتك. النوتات خاصة بيك ومش بتظهر لأي مستخدم تاني على نفس الجهاز.</p>
@@ -136,12 +138,14 @@
   <a class="social-logo sl-wa" href="https://wa.me/201280888527" target="_blank" rel="noopener" aria-label="واتساب — Ahmed Nagah" title="واتساب">✆</a>
 </nav>
 
-<script defer src="assets/js/data.min.js?v=20261227j"></script>
-<script defer src="assets/js/steps.js?v=20261227j"></script>
-<script defer src="assets/js/ranges.js?v=20261227j"></script>
-<script defer src="assets/js/patterns.js?v=20261227j"></script>
-<script defer src="assets/js/report.js?v=20261227j"></script>
-<script defer src="assets/js/report-templates.js?v=20261227j"></script>
-<script defer src="assets/js/app.js?v=20261227j"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/gun/sea.js"></script>
+<script defer src="assets/js/data.min.js?v=20261227k"></script>
+<script defer src="assets/js/steps.js?v=20261227k"></script>
+<script defer src="assets/js/ranges.js?v=20261227k"></script>
+<script defer src="assets/js/patterns.js?v=20261227k"></script>
+<script defer src="assets/js/report.js?v=20261227k"></script>
+<script defer src="assets/js/report-templates.js?v=20261227k"></script>
+<script defer src="assets/js/app.js?v=20261227k"></script>
 </body>
 </html>

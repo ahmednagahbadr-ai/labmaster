@@ -475,6 +475,79 @@ function closeAuthModal(){
   m.classList.remove('open'); m.setAttribute('aria-hidden','true');
   if(!document.getElementById('videoModal')?.classList.contains('open')&&!document.getElementById('imgLightbox')?.classList.contains('open')) document.body.style.overflow='';
 }
+/* ===== المزامنة السحابية المشفرة (Gun network) + تحليلات المحلل المحفوظة ===== */
+function profileAnalyses(){const pr=currentProfile();return pr&&Array.isArray(pr.analyses)?pr.analyses:[]}
+function saveAnalysis(name,state,rows,plain){
+  if(!currentProfile()){openAuthModal();return null;}
+  const item={id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:(String(name||'').trim()||('تحليل محفوظ — '+fmtDate(new Date().toISOString()))),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),state:state||{},rows:rows||[],plain:plain||''};
+  updateCurrent(pr=>{pr.analyses=[item,...(pr.analyses||[])]}); scheduleSync(); return item;
+}
+function deleteAnalysis(id){updateCurrent(pr=>{pr.analyses=(pr.analyses||[]).filter(a=>a.id!==id)}); scheduleSync();}
+function analysisCardHTML(a){
+  const st=a.state||{}; const who=(st.sex==='male'?'ذكر':st.sex==='female'?'أنثى':'غير محدد')+(st.age?(' · '+st.age+' '+(st.ageUnit==='month'?'شهر':'سنة')):'');
+  return `<div class="analysis-item"><div><strong>${esc(a.name)}</strong><div class="note-date">${fmtDate(a.createdAt)} · ${esc(who)} · ${(a.rows||[]).length} نتيجة</div></div><div class="note-actions" style="margin-top:0"><button class="btn btn-small" type="button" data-analysis-open="${a.id}">فتح التحليل</button><button class="btn btn-ghost btn-small danger" type="button" data-analysis-del="${a.id}">حذف</button></div></div>`;
+}
+const SYNC_NODE='labmaster-sync-v1';
+let _gun=null,_syncBusy=false,_syncTimer=null;
+function gunInst(){if(typeof Gun==='undefined')return null; if(!_gun)_gun=Gun({peers:['https://relay.peer.ooo/gun']}); return _gun;}
+function syncPinCached(){try{return sessionStorage.getItem('labmaster_sync_pin')||''}catch(e){return''}}
+function setSyncPinCache(pin){try{if(pin)sessionStorage.setItem('labmaster_sync_pin',pin);else sessionStorage.removeItem('labmaster_sync_pin');}catch(e){}}
+function fmtDateTime(iso){try{return new Date(iso).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})}catch(e){return''}}
+function syncStatusText(pr){
+  if(!pr||!pr.syncEnabled) return 'غير مفعّلة — نوتاتك ومفضلتك وتحليلاتك محفوظة على الجهاز ده بس.';
+  if(pr.lastSyncAt) return 'مفعّلة ✅ آخر مزامنة ناجحة: '+fmtDateTime(pr.lastSyncAt);
+  return 'مفعّلة — لسه ما حصلش مزامنة ناجحة، جرّب «مزامنة الآن».';
+}
+function setSyncStatus(txt){const el=document.getElementById('syncStatus'); if(el) el.textContent=txt;}
+function scheduleSync(){const pr=currentProfile(); if(!pr||!pr.syncEnabled||!syncPinCached())return; clearTimeout(_syncTimer); _syncTimer=setTimeout(()=>{pushSyncNow();},1500);}
+async function deriveSyncKey(email,pin){const pub=await Gun.SEA.work('labmaster-sync:'+email,'labmaster-public-v1'); const key=await Gun.SEA.work(String(pin),pub); return {pub:pub,key:key};}
+function mergeUserData(local,cloud){
+  const mergeArr=(a,b)=>{const m={}; (a||[]).forEach(x=>{if(x&&x.id)m[x.id]=x;}); (b||[]).forEach(x=>{if(!x||!x.id)return; const cur=m[x.id]; if(!cur||String(x.updatedAt||'')>String(cur.updatedAt||''))m[x.id]=x;}); return Object.values(m).sort((x,y)=>String(y.updatedAt||y.createdAt||'').localeCompare(String(x.updatedAt||x.createdAt||'')));};
+  const favUnion=[...new Set([...(local.favorites||[]),...((cloud&&cloud.favorites)||[])])];
+  return {name:(local.name||(cloud&&cloud.name)||''),favorites:favUnion,notes:mergeArr(local.notes,cloud&&cloud.notes),analyses:mergeArr(local.analyses,cloud&&cloud.analyses)};
+}
+async function pushSyncNow(){
+  const pr=currentProfile(); if(!pr||!pr.syncEnabled) return {ok:false,msg:'off'};
+  const pin=syncPinCached(); if(!pin) return {ok:false,msg:'need-pin'};
+  if(_syncBusy) return {ok:true,msg:'busy'};
+  _syncBusy=true; setSyncStatus('جارٍ تجهيز البيانات المشفرة ومزامنتها...');
+  try{
+    const gun=gunInst(); if(!gun) throw new Error('gun-load');
+    const dk=await deriveSyncKey(pr.email,pin);
+    const payload={v:1,verifier:'labmaster-sync-v1',updatedAt:new Date().toISOString(),name:pr.name||'',favorites:pr.favorites||[],notes:pr.notes||[],analyses:pr.analyses||[]};
+    const enc=await Gun.SEA.encrypt(JSON.stringify(payload),dk.key);
+    await new Promise(res=>{let done=false; gun.get(SYNC_NODE).get(dk.pub).put(enc,()=>{done=true;res();}); setTimeout(()=>{if(!done)res();},8000);});
+    updateCurrent(p=>{p.lastSyncAt=new Date().toISOString();});
+    setSyncStatus(syncStatusText(currentProfile()));
+    return {ok:true};
+  }catch(e){ setSyncStatus('⚠️ تعذّرت المزامنة دلوقتي — بياناتك محفوظة محليًا وهتتزامن تلقائيًا لما ترجع الشبكة'); return {ok:false,msg:String(e)}; }
+  finally{_syncBusy=false;}
+}
+async function pullSyncWithPin(pin){
+  const email=sessionEmail(); if(!email) return {ok:false,msg:'no-session'};
+  const gun=gunInst(); if(!gun) return {ok:false,msg:'gun-load'};
+  const dk=await deriveSyncKey(email,pin);
+  const v=await Promise.race([new Promise(res=>{gun.get(SYNC_NODE).get(dk.pub).once(x=>res(x));}),new Promise(res=>setTimeout(()=>res(null),12000))]);
+  if(!v) return {ok:false,msg:'no-cloud'};
+  let dec=null; try{dec=await Gun.SEA.decrypt(v,dk.key);}catch(e){dec=null;}
+  if(!dec) return {ok:false,msg:'bad-pin'};
+  let cloud=null; try{cloud=(typeof dec==='string')?JSON.parse(dec):dec;}catch(e){cloud=null;}
+  if(!cloud||cloud.verifier!=='labmaster-sync-v1') return {ok:false,msg:'bad-pin'};
+  const local=currentProfile()||ensureProfile(email,'');
+  const merged=mergeUserData(local,cloud);
+  updateCurrent(p=>{p.favorites=merged.favorites;p.notes=merged.notes;p.analyses=merged.analyses; if(merged.name&&!p.name)p.name=merged.name; p.syncEnabled=true; p.lastSyncAt=new Date().toISOString();});
+  setSyncPinCache(pin);
+  return {ok:true};
+}
+function syncCardHTML(pr){
+  let inner='';
+  if(pr.syncEnabled){
+    inner=`<form id="syncPinNowForm" class="note-form"><label for="syncPinNow">رمز المزامنة</label><input id="syncPinNow" type="password" autocomplete="current-password" placeholder="اكتب رمزك هنا للمزامنة الآن"><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit">☁️ مزامنة الآن</button><button class="btn btn-ghost danger" type="button" id="syncDisableBtn">إيقاف المزامنة</button></div></form><p class="note-date" style="margin-top:10px">بياناتك بتتشفر برمزك على جهازك قبل ما تطلع للسحابة، فالنسخة السحابية لا تُقرأ من غير الرمز. لو نسيت الرمز، النسخة السحابية المشفرة مش هتتفتح — لكن بياناتك على أجهزتك الحالية سليمة وتقدر تفعّل رمز جديد في أي وقت (هيتبدل مفتاح النسخة السحابية).</p>`;
+  }else{
+    inner=`<form id="syncEnableForm" class="note-form"><label for="syncPinNew">رمز المزامنة الجديد</label><input id="syncPinNew" type="password" autocomplete="new-password" placeholder="٤ حروف/أرقام على الأقل"><label for="syncPinNew2" style="margin-top:10px">تأكيد الرمز</label><input id="syncPinNew2" type="password" autocomplete="new-password" placeholder="اكتبه تاني"><p class="auth-error" id="syncError" hidden></p><div style="margin-top:10px"><button class="btn" type="submit">☁️ تفعيل المزامنة السحابية</button></div></form><p class="note-date" style="margin-top:10px">الرمز هو مفتاح تشفير بياناتك في السحابة — حطه في الدخول على أي جهاز عشان بياناتك تتنزل عليه. من غيره محدش يقدر يقرا نسختك السحابية.</p>`;
+  }
+  return `<div class="block sync-card"><h2>☁️ المزامنة السحابية</h2><p id="syncStatus">${syncStatusText(pr)}</p>${inner}</div>`;
+}
 function bookmarks(){const pr=currentProfile();return pr&&Array.isArray(pr.favorites)?pr.favorites:[]}
 function isBookmarked(id){return bookmarks().includes(id)}
 function refreshFavStars(){
@@ -484,7 +557,7 @@ function refreshFavStars(){
 function toggleBookmark(id){
   if(!currentProfile()){openAuthModal();return false;}
   updateCurrent(pr=>{pr.favorites=pr.favorites.includes(id)?pr.favorites.filter(x=>x!==id):[...pr.favorites,id];});
-  refreshFavStars(); return true;
+  scheduleSync(); refreshFavStars(); return true;
 }
 /* ===== نوتات المستخدم: عامة أو مربوطة بتحليل ===== */
 function profileNotes(){const pr=currentProfile();return pr&&Array.isArray(pr.notes)?pr.notes:[]}
@@ -494,10 +567,10 @@ function addNote(text,testId){
   if(!currentProfile()){openAuthModal();return null;}
   const txt=String(text||'').trim(); if(!txt) return null;
   const note={id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),text:txt,testId:testId||null,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
-  updateCurrent(pr=>{pr.notes=[note,...(pr.notes||[])]}); return note;
+  updateCurrent(pr=>{pr.notes=[note,...(pr.notes||[])]}); scheduleSync(); return note;
 }
-function deleteNote(id){updateCurrent(pr=>{pr.notes=(pr.notes||[]).filter(n=>n.id!==id)})}
-function updateNoteText(id,text){const txt=String(text||'').trim(); if(!txt)return; updateCurrent(pr=>{pr.notes=(pr.notes||[]).map(n=>n.id===id?Object.assign({},n,{text:txt,updatedAt:new Date().toISOString()}):n)})}
+function deleteNote(id){updateCurrent(pr=>{pr.notes=(pr.notes||[]).filter(n=>n.id!==id)}); scheduleSync();}
+function updateNoteText(id,text){const txt=String(text||'').trim(); if(!txt)return; updateCurrent(pr=>{pr.notes=(pr.notes||[]).map(n=>n.id===id?Object.assign({},n,{text:txt,updatedAt:new Date().toISOString()}):n)}); scheduleSync();}
 function noteItemHTML(n,editing){
   const tt=n.testId?testById(n.testId):null;
   if(editing===n.id){
@@ -537,14 +610,16 @@ function renderMyHub(){
   }
   const favs=(pr.favorites||[]).map(testById).filter(Boolean);
   const notes=profileNotes();
+  const analyses=profileAnalyses();
   const opts=(typeof TESTS_ALL!=='undefined'?TESTS_ALL:[]).map(x=>`<option value="${x.id}">${esc(x.ar)} (${esc(x.abbr)})</option>`).join('');
   $app.innerHTML=`<section class="section"><div class="container">
     <div class="section-head"><h2>👤 قائمتي الخاصة</h2><p>دي حاجاتك لوحدك يا ${esc(pr.name||'')} — المفضلة والنوتات المرتبطة بإيميلك على الجهاز دا.</p></div>
     <div class="block profile-card">
       <div class="avatar" aria-hidden="true">${esc((pr.name||pr.email||'?').trim().charAt(0).toUpperCase())}</div>
-      <div><strong>${esc(pr.name||pr.email)}</strong><div dir="ltr" style="text-align:right">${esc(pr.email)}</div><div class="note-date">عضوية من ${fmtDate(pr.createdAt)} · <span data-count-fav>${favs.length}</span> في المفضلة · <span data-count-notes>${notes.length}</span> نوتة</div></div>
+      <div><strong>${esc(pr.name||pr.email)}</strong><div dir="ltr" style="text-align:right">${esc(pr.email)}</div><div class="note-date">عضوية من ${fmtDate(pr.createdAt)} · <span data-count-fav>${favs.length}</span> في المفضلة · <span data-count-notes>${notes.length}</span> نوتة · <span data-count-analyses>${analyses.length}</span> تحليل محفوظ</div></div>
       <button class="btn btn-ghost" id="logoutBtn" type="button">تسجيل الخروج</button>
     </div>
+    ${syncCardHTML(pr)}
     <div class="section-head" style="margin-top:6px"><h2 style="font-size:26px">⭐ تحاليلي المفضلة</h2></div>
     ${favs.length?`<div class="grid grid-3">${favs.map(testCard).join('')}</div>`:`<div class="block empty"><p>لسه مفيش تحاليل مفضلة — دوس ☆ على أي تحليل وهييجي هنا.</p><p><a class="btn" href="#tests">تصفح كل التحاليل</a></p></div>`}
     <div class="section-head" style="margin-top:26px"><h2 style="font-size:26px">📝 نوتاتي</h2><p>نوتة عامة أو مربوطة بتحليل معين — المربوطة هتظهر جوه صفحة التحليل نفسه.</p></div>
@@ -556,8 +631,36 @@ function renderMyHub(){
       <div style="margin-top:10px"><button class="btn" type="submit">＋ أضف النوتة</button></div>
     </form>
     <div data-notes-list data-test="all">${notes.length?notes.map(n=>noteItemHTML(n,editingNoteId)).join(''):'<div class="block empty">لسه مفيش نوتات — اكتب أول نوتة من الفورم اللي فوق.</div>'}</div>
+    <div class="section-head" style="margin-top:26px"><h2 style="font-size:26px">🧪 تحليلاتي المحفوظة</h2><p>تحاليل المحلل التحليلي اللي حفظتها بأسمائها — افتح أي واحد فيرجع بنتائجه وحالة المريض كما حفظته، أو احذفه. دي قائمة مستقلة، لا هي نوتات ولا مفضلة.</p></div>
+    <div data-analyses-list>${analyses.length?analyses.map(analysisCardHTML).join(''):'<div class="block empty"><p>لسه ما حفظتش أي تحليل — من صفحة «قراءة النتائج» حلّل النتائج الأول، وبعدين احفظ التحليل باسمك من زرار الحفظ تحت التقرير.</p><p><a class="btn" href="#results">افتح المحلل التحليلي</a></p></div>'}</div>
   </div></section>`;
   document.getElementById('logoutBtn').addEventListener('click',()=>{logout();router();});
+  const sef=document.getElementById('syncEnableForm');
+  if(sef) sef.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const p1=document.getElementById('syncPinNew').value, p2=document.getElementById('syncPinNew2').value, err=document.getElementById('syncError');
+    const fail=m=>{err.textContent=m;err.hidden=false;};
+    if(p1.length<4) return fail('الرمز لازم يكون ٤ حروف/أرقام على الأقل');
+    if(p1!==p2) return fail('الرمزان غير متطابقين');
+    setSyncStatus('جارٍ تفعيل المزامنة وتشفير بياناتك...');
+    updateCurrent(p=>{p.syncEnabled=true;}); setSyncPinCache(p1);
+    const r=await pushSyncNow();
+    if(!r.ok) return fail('تعذّر الاتصال بسيرفر المزامنة دلوقتي — بياناتك محفوظة محليًا، جرّب «مزامنة الآن» لما النت ترجع.');
+    router();
+  });
+  const snf=document.getElementById('syncPinNowForm');
+  if(snf) snf.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const pin=document.getElementById('syncPinNow').value;
+    if(pin.length<4){setSyncStatus('اكتب رمز المزامنة الأول');return;}
+    setSyncStatus('جارٍ جلب آخر نسخة سحابية...');
+    const r=await pullSyncWithPin(pin);
+    if(!r.ok){setSyncStatus(r.msg==='bad-pin'?'⚠️ رمز المزامنة غلط':'⚠️ تعذّر الاتصال بسيرفر المزامنة — بياناتك المحلية بأمان');return;}
+    await pushSyncNow(); router();
+  });
+  const sdb=document.getElementById('syncDisableBtn');
+  if(sdb) sdb.addEventListener('click',()=>{updateCurrent(p=>{p.syncEnabled=false;}); setSyncPinCache(''); router();});
+  if(pr.syncEnabled&&syncPinCached()&&!window.__labSyncPulled){window.__labSyncPulled=true; pullSyncWithPin(syncPinCached()).then(r=>{if(r.ok)router();}).catch(()=>{});}
   document.getElementById('hubNoteForm').addEventListener('submit',e=>{
     e.preventDefault();
     const txt=document.getElementById('hubNoteText').value;
@@ -870,7 +973,7 @@ function renderResults(){
         <button type="button" class="btn btn-ghost" id="anClear">مسح الكل</button>
       </div>
       <p style="color:var(--muted);font-size:13.5px;margin-top:10px">هذا التقرير تعليمي لربط النتائج ببعضها وفهم الأنماط المحتملة، وليس تشخيصًا طبيًا ولا بديلًا عن تقرير المعمل والطبيب المعالج.</p>
-      <p style="color:var(--muted);font-size:13.5px;margin-top:4px">كل الأرقام اللي بتكتبها بتتحسب جوه متصفحك ولا تُرسل لأي سيرفر.</p>
+      <p style="color:var(--muted);font-size:13.5px;margin-top:4px">كل الأرقام اللي بتكتبها بتتحسب جوه متصفحك، وتُحفظ محليًا على جهازك — ولا تطلع للسحابة إلا مشفرة لو فعّلت المزامنة السحابية من «قائمتي».</p>
     </div>
 
     <div class="block" id="analysisReport" style="display:none">
@@ -880,6 +983,12 @@ function renderResults(){
         <button type="button" class="btn btn-ghost" id="anCopy">📋 نسخ التقرير نصيًا</button>
         <span id="anCopyMsg" style="align-self:center;color:var(--green);font-weight:800"></span>
       </div>
+      <form id="anSaveForm" class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px">
+        <input id="anSaveName" type="text" placeholder="اسم التحليل المحفوظ (مثال: حالة ابن اختي - متابعة سكر)" aria-label="اسم التحليل المحفوظ" style="flex:1;min-width:220px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit">
+        <button class="btn" type="submit">💾 حفظ في تحليلاتي</button>
+        <span id="anSaveMsg" style="font-weight:800;color:var(--green)"></span>
+      </form>
+      <p class="no-print" style="color:var(--muted);font-size:13px;margin-top:6px">الحفظ بيكون باسم التحليل في قسم «تحليلاتي المحفوظة» بصفحة «قائمتي» — من غير حساب هيتطلب دخول بالإيميل الأول.</p>
       <p style="color:var(--muted);font-size:13px;margin-top:12px">⚠️ هذا التقرير تعليمي منظم لربط النتائج ببعضها وفهم الأنماط المحتملة، وليس تشخيصًا طبيًا. القيم الحرجة أو الأعراض الخطيرة تستدعي تقييمًا طبيًا فوريًا، والمجالات تختلف حسب طريقة المعمل.</p>
     </div>
 
@@ -943,6 +1052,12 @@ function renderResults(){
     document.getElementById(id).addEventListener('input',()=>anSyncInputs(true));
   });
   anSyncInputs(false);
+  try{const pend=JSON.parse(sessionStorage.getItem('labmaster_pending_analysis')||'null'); if(pend&&pend.state&&Array.isArray(pend.rows)){sessionStorage.removeItem('labmaster_pending_analysis');
+    document.getElementById('anSex').value=pend.state.sex||''; document.getElementById('anAge').value=pend.state.age||''; document.getElementById('anAgeUnit').value=pend.state.ageUnit||'year'; document.getElementById('anPreg').checked=!!pend.state.pregnant; document.getElementById('anTrimester').value=pend.state.trimester||'1'; document.getElementById('anHeight').value=pend.state.height||'';
+    anSyncInputs(false); anRowsEl.innerHTML=''; pend.rows.forEach(rw=>anAddRow(rw.pid));
+    anRowsEl.querySelectorAll('.an-row').forEach((r,i)=>{const rr=pend.rows[i]; if(rr) r.querySelector('.an-val').value=rr.v;});
+    anSyncInputs(false); runAnalysis();
+  }}catch(e){}
 
   function anCollectState(){
     const sex=document.getElementById('anSex').value||null;
@@ -1032,6 +1147,16 @@ function renderResults(){
     const msg=document.getElementById('anCopyMsg');
     try{await navigator.clipboard.writeText(txt);msg.textContent='✅ نُسخ التقرير';}catch(e){msg.textContent='تعذّر النسخ التلقائي — انسخ من التقرير يدويًا';}
     setTimeout(()=>msg.textContent='',3500);
+  });
+  document.getElementById('anSaveForm')?.addEventListener('submit',e=>{
+    e.preventDefault();
+    const msg=document.getElementById('anSaveMsg');
+    if(!currentProfile()){openAuthModal(); msg.textContent='ادخل بالإيميل الأول عشان تحفظ التحليل'; return;}
+    const rows=[]; anRowsEl.querySelectorAll('.an-row').forEach(r=>{const pid=r.querySelector('.an-param').value; const v=parseFloat(r.querySelector('.an-val').value); if(!isNaN(v)) rows.push({pid:pid,v:v});});
+    if(!rows.length){msg.textContent='لا توجد نتائج لحفظها';return;}
+    const state={sex:document.getElementById('anSex').value,age:document.getElementById('anAge').value,ageUnit:document.getElementById('anAgeUnit').value,pregnant:document.getElementById('anPreg').checked,trimester:document.getElementById('anTrimester').value,height:document.getElementById('anHeight').value};
+    const saved=saveAnalysis(document.getElementById('anSaveName').value,state,rows,document.getElementById('anOut').dataset.plain||'');
+    if(saved){msg.textContent='✅ اتحفظ في «تحليلاتي المحفوظة» بصفحة قائمتي'; document.getElementById('anSaveName').value=''; setTimeout(()=>msg.textContent='',4500);}
   });
 }
 
@@ -1141,18 +1266,28 @@ document.querySelectorAll('[data-close-lightbox]').forEach(el=>el.addEventListen
 document.querySelectorAll('[data-close-auth]').forEach(el=>el.addEventListener('click',closeAuthModal));
 document.getElementById('authBtn')?.addEventListener('click',()=>{const b=document.getElementById('authBtn'); if(b.dataset.mode==='hub'){location.hash='#myhub';}else openAuthModal();});
 document.getElementById('authLogoutBtn')?.addEventListener('click',()=>{logout();closeAuthModal();router();});
-document.getElementById('authForm')?.addEventListener('submit',e=>{
+document.getElementById('authForm')?.addEventListener('submit',async e=>{
   e.preventDefault();
   const em=document.getElementById('authEmail').value.trim();
   const err=document.getElementById('authError');
   if(!validEmail(em)){err.textContent='اكتب إيميل صحيح (مثال: name@mail.com)'; err.hidden=false; return;}
   loginWithEmail(em,document.getElementById('authName').value.trim());
+  const pin=(document.getElementById('authPin')?.value||'').trim();
+  if(pin){
+    err.textContent='جارٍ جلب نسختك السحابية...'; err.hidden=false;
+    const r=await pullSyncWithPin(pin).catch(()=>({ok:false,msg:'net'}));
+    if(!r.ok){err.textContent=(r.msg==='bad-pin')?'رمز المزامنة غلط — دخلت محليًا على الجهاز ده من غير مزامنة. جرّب الرمز الصح أو سيبه فاضي وفعّل المزامنة من «قائمتي».':'تعذّر الاتصال بسيرفر المزامنة دلوقتي — دخلت محليًا وبياناتك بأمان على الجهاز.'; err.hidden=false; return;}
+  }
   closeAuthModal(); router();
 });
 document.addEventListener('click',e=>{
   const fav=e.target.closest('[data-fav]');
   if(fav){e.preventDefault(); toggleBookmark(fav.dataset.fav); return;}
   if(e.target.closest('[data-open-auth]')){openAuthModal(); return;}
+  const aOpen=e.target.closest('[data-analysis-open]');
+  if(aOpen){const item=profileAnalyses().find(a=>a.id===aOpen.dataset.analysisOpen); if(item){try{sessionStorage.setItem('labmaster_pending_analysis',JSON.stringify(item));}catch(err){} location.hash='#results'; if(location.hash==='#results') router();} return;}
+  const aDel=e.target.closest('[data-analysis-del]');
+  if(aDel){ if(confirm('حذف التحليل المحفوظ ده نهائيًا؟')){deleteAnalysis(aDel.dataset.analysisDel); router();} return;}
   const del=e.target.closest('[data-note-del]');
   if(del){ if(confirm('حذف النوتة دي نهائيًا؟')){deleteNote(del.dataset.noteDel); editingNoteId=null; refreshNotesLists();} return;}
   const ed=e.target.closest('[data-note-edit]');

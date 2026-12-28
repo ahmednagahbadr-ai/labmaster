@@ -418,3 +418,8 @@ table.tbl tr:nth-child(even) td{background:#f4f9fa}
 .auth-box h2{margin:0 0 8px}
 .auth-error{color:#b42318;font-weight:700;margin-top:10px}
 .auth-note{color:var(--muted);font-size:12.5px;line-height:1.8;margin-top:12px}
+
+/* ===== تحليلات محفوظة + مزامنة سحابية ===== */
+.analysis-item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.sync-card input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-top:6px;background:#fff;color:inherit}
+.sync-card label{display:block;font-weight:800}
