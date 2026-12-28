@@ -542,7 +542,7 @@ function renderPhlebotomy(){
             <li><strong>رعاف (Bleeding per nose):</strong> اجلس العيان منحنيًا للأمام قليلًا، اضغط على فتحتي الأنف معًا 10 دقائق وتنفس من الفم — لا تجعله يرجع رأسه للخلف (الدم يدخل الحلق).</li>
             <li><strong>إغماء مبهمي (Vagal attack):</strong> رقد العيان فورًا وارفع قدميه، فك الملابس الضيقة، هوّئ المكان، وراقب التنفس والنبض حتى الإفاقة.</li>
             <li><strong>وخز شرياني بالخطأ (Arterial puncture):</strong> اضغط بقوة 5–10 دقائق على الموقع، ولو استمر الورم أو تغيّر لون اليد أبلغ الطبيب فورًا.</li>
-            <li><strong>كسر (Fracture):</strong> ثبّت الطرف المصاب كما هو دون تحريكه واطلب تقييمًا؛ لا تعيد العظمة لمكانها.</li>
+            <li><strong>تهيّج عصبي (Nerve irritation):</strong> تنميل أو وخز أو ألم كهربي أسفل موقع الوخز يستدعي سحب الإبرة فورًا وإبلاغ الطبيب وتسجيله على السيستم.</li>
             <li><strong>تشنجات (Convulsions):</strong> احمِ المصاب من السقوط والأذى حوله، لا تضع شيئًا في فمه أبدًا، وحركه فقط لو كان في خطر مباشر، واطلب إسعافًا لو طالت النوبة.</li>
           </ul>
           <div style="margin-top:12px">${videoCard('hQS6eowRaX0','Preventing Hemolysis in the Blood Samples You Draw','Center for Phlebotomy Education')}</div>
