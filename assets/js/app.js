@@ -469,6 +469,7 @@ function openAuthModal(){
   const err=document.getElementById('authError'); if(err) err.hidden=true;
   m.classList.add('open'); m.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden';
   setTimeout(()=>{const f=pr?document.getElementById('authName'):em; if(f)f.focus();},50);
+  initGoogleButton();
 }
 function closeAuthModal(){
   const m=document.getElementById('authModal'); if(!m)return;
@@ -595,7 +596,7 @@ async function pushSyncNow(){
 async function pullSyncWithPin(pin){
   const email=sessionEmail(); if(!email) return {ok:false,msg:'no-session'};
   if(!fbConfig()) return {ok:false,msg:'no-config'};
-  const a=await fbSignIn(email,pin,false);
+  const a=(_fbToken&&_fbToken.email===email&&_fbToken.idToken)?{ok:true,uid:_fbToken.uid}:await fbSignIn(email,pin,false);
   if(!a.ok){
     if(a.msg==='EMAIL_NOT_FOUND') return {ok:true,empty:true};
     if(a.msg==='INVALID_PASSWORD'||a.msg==='INVALID_LOGIN_CREDENTIALS') return {ok:false,msg:'bad-pin'};
@@ -615,6 +616,49 @@ async function pullSyncWithPin(pin){
   updateCurrent(p=>{p.favorites=merged.favorites;p.notes=merged.notes;p.analyses=merged.analyses; if(merged.name&&!p.name)p.name=merged.name; p.syncEnabled=true; p.lastSyncAt=new Date().toISOString();});
   setSyncPinCache(pin);
   return {ok:true};
+}
+async function fbSignInWithGoogle(idToken){
+  const cfg=fbConfig(); if(!cfg) return {ok:false,msg:'no-config'};
+  try{
+    const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key='+cfg.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({postBody:'id_token='+encodeURIComponent(idToken)+'&providerId=google.com&sdkType=web',requestUri:location.origin+location.pathname,returnIdpCredential:true,returnSecureToken:true})});
+    const j=await r.json().catch(()=>({}));
+    if(!j||!j.idToken) return {ok:false,msg:(j&&j.error&&j.error.message)||'google-failed'};
+    _fbToken={idToken:j.idToken,refreshToken:j.refreshToken,uid:j.localId,email:j.email};
+    return {ok:true,email:j.email,uid:j.localId,displayName:j.displayName||''};
+  }catch(e){return {ok:false,msg:'net'};}
+}
+let _googleInitTries=0;
+function initGoogleButton(){
+  const wrap=document.getElementById('googleLoginWrap'); if(!wrap) return;
+  let clientId=''; try{clientId=window.LABMASTER_GOOGLE_CLIENT_ID||''}catch(e){}
+  if(!clientId) return;
+  if(window.google&&google.accounts&&google.accounts.id){
+    if(!wrap.dataset.ready){
+      wrap.dataset.ready='1'; wrap.hidden=false; wrap.style.display='flex';
+      const note=document.getElementById('googleLoginNote'); if(note) note.hidden=false;
+      google.accounts.id.initialize({client_id:clientId,callback:handleGoogleCredential,auto_select:false});
+      google.accounts.id.renderButton(wrap,{theme:'outline',size:'large',text:'signin_with',shape:'pill',width:280});
+    }
+    return;
+  }
+  if(_googleInitTries++<24) setTimeout(initGoogleButton,400);
+}
+async function handleGoogleCredential(resp){
+  const err=document.getElementById('authError');
+  const fail=m=>{if(err){err.textContent=m;err.hidden=false;}};
+  fail('جارٍ تسجيل الدخول بجوجل...');
+  const r=await fbSignInWithGoogle(resp&&resp.credential);
+  if(!r.ok){fail('تعذّر الدخول بجوجل دلوقتي — جرّب تاني أو ادخل بالإيميل والرمز'); return;}
+  loginWithEmail(r.email,r.displayName||'');
+  updateCurrent(p=>{p._fbUid=r.uid; if(_fbToken&&_fbToken.refreshToken)p._fbRefresh=_fbToken.refreshToken;});
+  const pin=(document.getElementById('authPin')?.value||'').trim();
+  if(pin){
+    const pr2=await pullSyncWithPin(pin);
+    if(pr2.ok){closeAuthModal();router();return;}
+    fail('دخلت بجوجل، لكن حصلت مشكلة في جلب بيانات المزامنة — تأكد من رمز المزامنة واضغط زرار جوجل تاني، أو ادخل بالإيميل والرمز.');
+    return;
+  }
+  closeAuthModal(); router();
 }
 function syncCardHTML(pr){
   const cfg=fbConfig();

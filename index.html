@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Cairo:wght@600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261227m">
+<link rel="stylesheet" href="assets/css/style.css?v=20261227n">
 <meta name="author" content="Ahmed Nagah">
 <link rel="icon" type="image/webp" href="assets/images/logo-mark.webp">
 </head>
@@ -123,6 +123,9 @@
     <input id="authPin" type="password" autocomplete="current-password" placeholder="اتركه فاضي لو المزامنة مش مفعّلة">
     <p class="auth-error" id="authError" hidden></p>
     <button class="btn" type="submit" style="width:100%;margin-top:16px">دخول / إنشاء ملفي</button>
+    <div style="display:flex;align-items:center;gap:10px;margin:16px 0 8px;color:var(--muted);font-weight:700"><span style="flex:1;border-top:1px solid var(--line)"></span>أو<span style="flex:1;border-top:1px solid var(--line)"></span></div>
+    <div id="googleLoginWrap" style="display:none;justify-content:center" hidden></div>
+    <p class="auth-note" id="googleLoginNote" hidden>لو حسابك مربوط بالمزامنة السحابية: اكتب رمز المزامنة في الخانة اللي فوق الأول، وبعدين دوس زرار الدخول بجوجل عشان بياناتك تنزل. من غير رمز هتدخل محليًا على الجهاز ده بس.</p>
     <p class="auth-note">من غير باسورد: ملفك (المفضلة + النوتات) بيتحفظ على متصفح هذا الجهاز مربوطًا بإيميلك، فافتح بنفس الإيميل على نفس الجهاز هتلاقي حاجاتك. النوتات خاصة بيك ومش بتظهر لأي مستخدم تاني على نفس الجهاز.</p>
     <button type="button" class="btn btn-ghost" id="authLogoutBtn" hidden style="width:100%;margin-top:8px">تسجيل الخروج من الحساب الحالي</button>
   </form>
@@ -138,13 +141,15 @@
   <a class="social-logo sl-wa" href="https://wa.me/201280888527" target="_blank" rel="noopener" aria-label="واتساب — Ahmed Nagah" title="واتساب">✆</a>
 </nav>
 
-<script>window.LABMASTER_FIREBASE=null;/* تُملأ ببيانات مشروع Firebase (firebaseConfig) لتفعيل المزامنة السحابية */</script>
-<script defer src="assets/js/data.min.js?v=20261227m"></script>
-<script defer src="assets/js/steps.js?v=20261227m"></script>
-<script defer src="assets/js/ranges.js?v=20261227m"></script>
-<script defer src="assets/js/patterns.js?v=20261227m"></script>
-<script defer src="assets/js/report.js?v=20261227m"></script>
-<script defer src="assets/js/report-templates.js?v=20261227m"></script>
-<script defer src="assets/js/app.js?v=20261227m"></script>
+<script>window.LABMASTER_FIREBASE={apiKey:"AIzaSyDYPNi8U5Y1yN_mrS_m3mMw-whcrExBOEg",authDomain:"labmaster-d2610.firebaseapp.com",projectId:"labmaster-d2610",storageBucket:"labmaster-d2610.firebasestorage.app",messagingSenderId:"395436348221",appId:"1:395436348221:web:f112d66a78dcb1bd9f6b54",measurementId:"G-6ZRW07820M"};
+window.LABMASTER_GOOGLE_CLIENT_ID="395436348221-nqne4ppuubcefvem2bdq3n7drdcs4hbh.apps.googleusercontent.com";</script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script defer src="assets/js/data.min.js?v=20261227n"></script>
+<script defer src="assets/js/steps.js?v=20261227n"></script>
+<script defer src="assets/js/ranges.js?v=20261227n"></script>
+<script defer src="assets/js/patterns.js?v=20261227n"></script>
+<script defer src="assets/js/report.js?v=20261227n"></script>
+<script defer src="assets/js/report-templates.js?v=20261227n"></script>
+<script defer src="assets/js/app.js?v=20261227n"></script>
 </body>
 </html>
