@@ -247,7 +247,7 @@ const ANALYTES = [
  {id:'b12', kind:'num', label:'فيتامين B12', unit:'pg/ml', group:'الحديد والفيتامينات', testId:'iron-b12', decimals:0,
   partitions:[{..._PED_UNKNOWN},{ageMin:19,lo:200,hi:900,src:'lab'}]},
  {id:'folate', kind:'num', label:'الفولات Folate', unit:'ng/ml', group:'الحديد والفيتامينات', testId:'iron-b12', decimals:1,
-  partitions:[{..._PED_UNKNOWN},{ageMin:19,lo:5,hi:null,src:'lab'}]},
+  partitions:[{..._PED_UNKNOWN},{ageMin:19,lo:4,hi:null,src:'lab'}]},
  {id:'psa', kind:'num', label:'PSA (ذكور)', unit:'ng/ml', group:'أورام', testId:'psa', decimals:1,
   partitions:[{ageMin:0,ageMax:18,unknown:true,src:'lab',note:'PSA لا يُقيَّم قبل 18 سنة.'},{ageMin:19,lo:null,hi:4.0,src:'lab'}]},
  {id:'afp', kind:'num', label:'AFP', unit:'ng/ml', group:'أورام', testId:'afp', decimals:1,
