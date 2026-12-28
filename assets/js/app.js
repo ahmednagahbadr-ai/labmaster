@@ -768,7 +768,7 @@ async function ensurePublicProfile(uid){
   if(g.ok&&g.j&&g.j.fields){const o=fbDecodeDoc(g.j); _comm.profile=o; return o;}
   const pr=currentProfile();
   const shortId='LM-'+(await sha256Hex('labmaster-id:'+uid)).slice(0,6).toUpperCase();
-  const data={displayName:(pr&&pr.name)||(pr?pr.email.split('@')[0]:'عضو'),shortId:shortId,anonymousDefault:false,communityIds:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+  const data={displayName:(pr&&pr.name)||(pr?pr.email.split('@')[0]:'عضو'),shortId:shortId,anonymousDefault:false,communityIds:[],communityJoinedAt:{},createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
   const c=await fbRest('PATCH','publicProfiles/'+uid,{fields:fbFieldsEnc(data)});
   _comm.profile=c.ok?data:null; return _comm.profile;
 }
@@ -811,6 +811,8 @@ async function loadCommunityMessages(cid){
   const docs=await Promise.all(ids.map(mid=>fbRest('GET','communities/'+cid+'/messages/'+mid)));
   let msgs=docs.map((d,ix2)=>({d:d,id:ids[ix2]})).filter(p=>p.d.ok&&p.d.j&&p.d.j.fields).map(p=>{const o=fbDecodeDoc(p.d.j); if(o)o._id=p.id; return o;}).filter(Boolean);
   msgs.sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
+  const since=cid==='main'?((_comm.profile&&_comm.profile.createdAt)||''):((_comm.profile&&_comm.profile.communityJoinedAt&&_comm.profile.communityJoinedAt[cid])||(_comm.profile&&_comm.profile.createdAt)||'');
+  if(since) msgs=msgs.filter(m=>String(m.createdAt||'')>=String(since));
   _comm.messages=msgs;
   box.innerHTML=commListHTML(msgs);
   box.scrollTop=box.scrollHeight;
@@ -848,21 +850,23 @@ function renderCommunitiesList(){
   const invites=(_comm.invites||[]).map(iv=>`<div class="comm-invite-card"><h3>✉ دعوة للانضمام إلى «${esc(iv.comm.name)}»</h3><p>منشئ المجتمع ضافك — اقبل الدعوة عشان تظهر في مجتمعاتك الخاصة وتقدر تشارك في الشات.</p><div class="note-actions"><button class="btn btn-small" type="button" data-accept-invite="${iv.communityId}">قبول والانضمام</button></div></div>`).join('');
   box.innerHTML=invites+(_comm.communities.length?_comm.communities.map(commCardHTML).join(''):'<div class="block empty">لسه ما عملتش مجتمع خاص — اعمل واحد من الفورم اللي فوق، أو انضم بلينك دعوة من صديق.</div>');
 }
-async function addCommunityToMyProfile(cid){
+async function addCommunityToMyProfile(cid,joinedAtIso){
   if(!_comm.profile) return;
   const ids=_comm.profile.communityIds||[];
-  if(ids.includes(cid)) return;
-  const data=Object.assign({},_comm.profile,{communityIds:[...ids,cid],updatedAt:new Date().toISOString()});
+  const joinedMap=Object.assign({},_comm.profile.communityJoinedAt||{});
+  if(!joinedMap[cid]) joinedMap[cid]=joinedAtIso||new Date().toISOString();
+  if(ids.includes(cid)&&_comm.profile.communityJoinedAt&&_comm.profile.communityJoinedAt[cid]) return;
+  const data=Object.assign({},_comm.profile,{communityIds:ids.includes(cid)?ids:[...ids,cid],communityJoinedAt:joinedMap,updatedAt:new Date().toISOString()});
   const r=await fbRest('PATCH','publicProfiles/'+_comm.uid,{fields:fbFieldsEnc(data)});
   if(r.ok) _comm.profile=data;
 }
 async function createPrivateCommunity(name){
   const nm=String(name||'').trim(); if(!nm) return;
-  const cid='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const cid='c'+Date.now().toString(36)+Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('');
   const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code=''; const arr=new Uint8Array(8); crypto.getRandomValues(arr); arr.forEach(b=>{code+=chars[b%chars.length];});
   const data={name:nm,ownerUid:_comm.uid,isPrivate:true,inviteCode:code,memberUids:[_comm.uid],messageIds:[],createdAt:new Date().toISOString()};
   const r=await fbRest('POST','communities?documentId='+cid,{fields:fbFieldsEnc(data)});
-  if(r.ok){data._id=cid; _comm.communities=[data,..._comm.communities]; renderCommunitiesList(); try{await fbRest('POST','inviteCodes?documentId='+code,{fields:fbFieldsEnc({communityId:cid,createdBy:_comm.uid,createdAt:new Date().toISOString()})});}catch(e){} await addCommunityToMyProfile(cid);}
+  if(r.ok){data._id=cid; _comm.communities=[data,..._comm.communities]; renderCommunitiesList(); try{await fbRest('POST','inviteCodes?documentId='+code,{fields:fbFieldsEnc({communityId:cid,createdBy:_comm.uid,createdAt:new Date().toISOString()})});}catch(e){} await addCommunityToMyProfile(cid,data.createdAt);}
 }
 function switchCommTab(which){
   const mainP=document.getElementById('commMainPanel'), privP=document.getElementById('commPrivatePanel');
@@ -884,15 +888,6 @@ function openPrivateChat(cid){
 async function addMemberToCommunity(targetUid,cid){
   const c=_comm.communities.find(x=>x._id===cid); if(!c) return;
   if((c.memberUids||[]).includes(targetUid)) return;
-  // تحديث لقطات الرسائل القديمة حتى يرى العضو الجديد التاريخ
-  try{
-    const msgs=await fbRunQuery('messages',fbWhereContains('memberUids',_comm.uid),300);
-    for(const m of msgs.filter(x=>x.communityId===cid)){
-      const data=Object.assign({},m); delete data._id;
-      data.memberUids=[...new Set([...(m.memberUids||[]),targetUid])];
-      await fbRest('PATCH','communities/'+cid+'/messages/'+m._id,{fields:fbFieldsEnc(data)});
-    }
-  }catch(e){}
   const data=Object.assign({},c); delete data._id; data.memberUids=[...(c.memberUids||[]),targetUid];
   const r=await fbRest('PATCH','communities/'+cid,{fields:fbFieldsEnc(data)});
   if(r.ok){c.memberUids=data.memberUids; renderCommunitiesList();}
@@ -931,19 +926,18 @@ async function handleJoinLink(param){
   try{
     const parts=String(param).split('.'); if(parts.length<2) return;
     const cid=parts[0], code=parts.slice(1).join('.');
-    const g=await fbRest('GET','inviteCodes/'+code);
-    if(!g.ok||!g.j||!g.j.fields){ if(msg)msg.textContent='لينك الدعوة غير صالح.'; return; }
-    const inv=fbDecodeDoc(g.j);
-    if(!inv||inv.communityId!==cid){ if(msg)msg.textContent='لينك الدعوة غير صالح.'; return; }
-    const cfg=fbConfig(); if(!cfg) return;
-    const tok=await fbAccessToken(); if(!tok){ if(msg)msg.textContent='سجّل دخولك الأول وبعدين افتح اللينك تاني.'; return; }
-    const docName='projects/'+cfg.projectId+'/databases/(default)/documents/communities/'+cid;
-    const r=await fetch('https://firestore.googleapis.com/v1/projects/'+cfg.projectId+'/databases/(default)/documents:commit',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({writes:[{transform:{document:docName,fieldTransforms:[{fieldPath:'memberUids',appendMissingArrayElements:{values:[{stringValue:_comm.uid}]}}]}}]})});
-    if(!r.ok){ if(msg)msg.textContent='تعذّر الانضمام دلوقتي — جرّب تاني.'; return; }
     const gc=await fbRest('GET','communities/'+cid);
     if(!gc.ok||!gc.j||!gc.j.fields){ if(msg)msg.textContent='لينك الدعوة غير صالح.'; return; }
-    const comm=fbDecodeDoc(gc.j); comm._id=cid;
-    if(!comm.name||!(comm.memberUids||[]).includes(_comm.uid)){ if(msg)msg.textContent='تعذّر الانضمام دلوقتي.'; return; }
+    const comm=fbDecodeDoc(gc.j);
+    if(!comm||!comm.name||comm.inviteCode!==code){ if(msg)msg.textContent='لينك الدعوة غير صالح.'; return; }
+    comm._id=cid;
+    if(!(comm.memberUids||[]).includes(_comm.uid)){
+      const data=Object.assign({},comm); delete data._id;
+      data.memberUids=[...(comm.memberUids||[]),_comm.uid];
+      const r=await fbRest('PATCH','communities/'+cid,{fields:fbFieldsEnc(data)});
+      if(!r.ok){ if(msg)msg.textContent='تعذّر الانضمام دلوقتي — جرّب تاني.'; return; }
+      comm.memberUids=data.memberUids;
+    }
     if(!_comm.communities.find(x=>x._id===cid)) _comm.communities=[comm,..._comm.communities];
     await addCommunityToMyProfile(cid);
     if(msg)msg.textContent='✅ انضميت لمجتمع «'+comm.name+'»';
@@ -986,7 +980,7 @@ async function initCommunity(){
       const o=fbDecodeDoc(d); const cid=(d.name||'').split('/').pop();
       if(!o||_comm.communities.find(x=>x._id===cid)) continue;
       const g=await fbRest('GET','communities/'+cid);
-      if(g.ok&&g.j&&g.j.fields){const cc=fbDecodeDoc(g.j); cc._id=cid; if((cc.memberUids||[]).includes(_comm.uid)){_comm.communities.push(cc); _comm.invites.push({communityId:cid,comm:cc,fromUid:o.fromUid});}}
+      if(g.ok&&g.j&&g.j.fields){const cc=fbDecodeDoc(g.j); cc._id=cid; if((cc.memberUids||[]).includes(_comm.uid)){_comm.communities.push(cc); _comm.invites.push({communityId:cid,comm:cc,fromUid:o.fromUid,createdAt:o.createdAt});}}
     }
   }catch(e){}
   const el=document.getElementById('communityApp'); if(!el) return false;
@@ -1813,7 +1807,7 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('[data-comm-back]')){const w=document.getElementById('privateChatWrap'); if(w)w.hidden=true; const lw=document.getElementById('commListWrap'); if(lw)lw.hidden=false; _comm.current='main'; return;}
   const cinv=e.target.closest('[data-copy-invite]'); if(cinv){const c=_comm.communities.find(x=>x._id===cinv.dataset.copyInvite); if(c) copyTextToClipboard(location.origin+location.pathname+'#community?join='+c._id+'.'+c.inviteCode,cinv); return;}
   const ccpy=e.target.closest('[data-copy-comm]'); if(ccpy){copyTextToClipboard(ccpy.dataset.copyComm,ccpy); return;}
-  const accInv=e.target.closest('[data-accept-invite]'); if(accInv){const cid=accInv.dataset.acceptInvite; await addCommunityToMyProfile(cid); try{await fbRest('DELETE','communityInvites/'+_comm.uid+'/items/'+cid);}catch(err){} _comm.invites=(_comm.invites||[]).filter(x=>x.communityId!==cid); renderCommunitiesList(); openPrivateChat(cid); return;}
+  const accInv=e.target.closest('[data-accept-invite]'); if(accInv){const cid=accInv.dataset.acceptInvite; await addCommunityToMyProfile(cid,((_comm.invites||[]).find(x=>x.communityId===cid)||{}).createdAt); try{await fbRest('DELETE','communityInvites/'+_comm.uid+'/items/'+cid);}catch(err){} _comm.invites=(_comm.invites||[]).filter(x=>x.communityId!==cid); renderCommunitiesList(); openPrivateChat(cid); return;}
   const caddm=e.target.closest('[data-add-member]'); if(caddm){await addMemberToCommunity(caddm.dataset.addMember,caddm.dataset.cid); return;}
   const caddf=e.target.closest('[data-add-search]'); if(caddf){searchMembers(caddf.dataset.addSearch); return;}
   const cdel2=e.target.closest('[data-comm-del]'); if(cdel2){ if(confirm('حذف المجتمع وكل رسائله نهائيًا؟')) await deleteCommunity(cdel2.dataset.commDel); return;}
