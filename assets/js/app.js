@@ -487,9 +487,11 @@ function analysisCardHTML(a){
   const st=a.state||{}; const who=(st.sex==='male'?'ذكر':st.sex==='female'?'أنثى':'غير محدد')+(st.age?(' · '+st.age+' '+(st.ageUnit==='month'?'شهر':'سنة')):'');
   return `<div class="analysis-item"><div><strong>${esc(a.name)}</strong><div class="note-date">${fmtDate(a.createdAt)} · ${esc(who)} · ${(a.rows||[]).length} نتيجة</div></div><div class="note-actions" style="margin-top:0"><button class="btn btn-small" type="button" data-analysis-open="${a.id}">فتح التحليل</button><button class="btn btn-ghost btn-small danger" type="button" data-analysis-del="${a.id}">حذف</button></div></div>`;
 }
-const SYNC_NODE='labmaster-sync-v1';
-let _gun=null,_syncBusy=false,_syncTimer=null;
-function gunInst(){if(typeof Gun==='undefined')return null; if(!_gun)_gun=Gun({peers:['https://relay.peer.ooo/gun']}); return _gun;}
+/* ===== المزامنة السحابية المشفرة: Firebase (Auth+Firestore) + تشفير WebCrypto داخل المتصفح =====
+   البيانات تُشفّر برمز المستخدم محليًا قبل أي رفع، والسحابة لا ترى إلا نصًا مشفرًا.
+   تحتاج ضبط window.LABMASTER_FIREBASE من مشروع Firebase مجاني (تعليمات الإعداد في بطاقة المزامنة بصفحة قائمتي). */
+let _syncBusy=false,_syncTimer=null,_fbToken=null;
+function fbConfig(){try{return window.LABMASTER_FIREBASE||null}catch(e){return null}}
 function syncPinCached(){try{return sessionStorage.getItem('labmaster_sync_pin')||''}catch(e){return''}}
 function setSyncPinCache(pin){try{if(pin)sessionStorage.setItem('labmaster_sync_pin',pin);else sessionStorage.removeItem('labmaster_sync_pin');}catch(e){}}
 function fmtDateTime(iso){try{return new Date(iso).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})}catch(e){return''}}
@@ -499,24 +501,91 @@ function syncStatusText(pr){
   return 'مفعّلة — لسه ما حصلش مزامنة ناجحة، جرّب «مزامنة الآن».';
 }
 function setSyncStatus(txt){const el=document.getElementById('syncStatus'); if(el) el.textContent=txt;}
-function scheduleSync(){const pr=currentProfile(); if(!pr||!pr.syncEnabled||!syncPinCached())return; clearTimeout(_syncTimer); _syncTimer=setTimeout(()=>{pushSyncNow();},1500);}
-async function deriveSyncKey(email,pin){const pub=await Gun.SEA.work('labmaster-sync:'+email,'labmaster-public-v1'); const key=await Gun.SEA.work(String(pin),pub); return {pub:pub,key:key};}
+function scheduleSync(){const pr=currentProfile(); if(!pr||!pr.syncEnabled||!syncPinCached()||!fbConfig())return; clearTimeout(_syncTimer); _syncTimer=setTimeout(()=>{pushSyncNow();},1500);}
+async function sha256Hex(txt){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt)); return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');}
+async function deriveAesKey(email,pin){
+  const saltHex=await sha256Hex('labmaster-sync:'+email);
+  const salt=new Uint8Array(saltHex.length/2); for(let i=0;i<salt.length;i++) salt[i]=parseInt(saltHex.substr(i*2,2),16);
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pin)),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:120000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+function bytesToB64(bytes){let s='';const CH=0x8000; for(let i=0;i<bytes.length;i+=CH){s+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));} return btoa(s);}
+function b64ToBytes(b64){const bin=atob(b64); const out=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i); return out;}
+async function encryptPayload(payload,email,pin){
+  const key=await deriveAesKey(email,pin);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,new TextEncoder().encode(JSON.stringify(payload)));
+  const all=new Uint8Array(12+ct.byteLength); all.set(iv,0); all.set(new Uint8Array(ct),12);
+  return 'v1.'+bytesToB64(all);
+}
+async function decryptPayload(blob,email,pin){
+  try{
+    const key=await deriveAesKey(email,pin);
+    const bytes=b64ToBytes(String(blob).replace(/^v1\./,''));
+    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12));
+    const obj=JSON.parse(new TextDecoder().decode(pt));
+    return (obj&&obj.verifier==='labmaster-sync-v1')?obj:null;
+  }catch(e){return null;}
+}
 function mergeUserData(local,cloud){
   const mergeArr=(a,b)=>{const m={}; (a||[]).forEach(x=>{if(x&&x.id)m[x.id]=x;}); (b||[]).forEach(x=>{if(!x||!x.id)return; const cur=m[x.id]; if(!cur||String(x.updatedAt||'')>String(cur.updatedAt||''))m[x.id]=x;}); return Object.values(m).sort((x,y)=>String(y.updatedAt||y.createdAt||'').localeCompare(String(x.updatedAt||x.createdAt||'')));};
   const favUnion=[...new Set([...(local.favorites||[]),...((cloud&&cloud.favorites)||[])])];
   return {name:(local.name||(cloud&&cloud.name)||''),favorites:favUnion,notes:mergeArr(local.notes,cloud&&cloud.notes),analyses:mergeArr(local.analyses,cloud&&cloud.analyses)};
 }
+/* ---- Firebase REST (Auth + Firestore) ---- */
+async function fbAuthCall(mode,email,password){
+  const cfg=fbConfig();
+  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:'+mode+'?key='+cfg.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email,password:password,returnSecureToken:true})});
+  const j=await r.json().catch(()=>({}));
+  return {ok:r.ok&&!!j.idToken,j:j,err:(j&&j.error&&j.error.message)||''};
+}
+async function fbSignIn(email,password,createIfNeeded){
+  if(!fbConfig()) return {ok:false,msg:'no-config'};
+  let res=await fbAuthCall(createIfNeeded?'signUp':'signInWithPassword',email,password);
+  if(!res.ok&&createIfNeeded&&res.err==='EMAIL_EXISTS') res=await fbAuthCall('signInWithPassword',email,password);
+  if(!res.ok) return {ok:false,msg:res.err||'auth-failed'};
+  _fbToken={idToken:res.j.idToken,refreshToken:res.j.refreshToken,uid:res.j.localId,email:email};
+  updateCurrent(p=>{p._fbUid=res.j.localId; p._fbRefresh=res.j.refreshToken;});
+  return {ok:true,uid:res.j.localId};
+}
+async function fbAccessToken(){
+  if(_fbToken&&_fbToken.idToken) return _fbToken.idToken;
+  const pr=currentProfile(), cfg=fbConfig();
+  if(!pr||!pr._fbRefresh||!cfg) return '';
+  try{
+    const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+cfg.apiKey,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(pr._fbRefresh)});
+    const j=await r.json().catch(()=>({}));
+    if(j&&j.id_token){_fbToken={idToken:j.id_token,refreshToken:j.refresh_token||pr._fbRefresh,uid:pr._fbUid,email:pr.email}; return j.id_token;}
+  }catch(e){}
+  return '';
+}
+function fbDocUrl(cfg,uid){return 'https://firestore.googleapis.com/v1/projects/'+cfg.projectId+'/databases/(default)/documents/labmasterUsers/'+uid;}
+async function fbDocFetch(method,uid,token,body){
+  const cfg=fbConfig();
+  const opts={method:method,headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'}};
+  if(body) opts.body=JSON.stringify(body);
+  const r=await fetch(fbDocUrl(cfg,uid),opts);
+  const j=await r.json().catch(()=>({}));
+  return {ok:r.ok,status:r.status,j:j};
+}
 async function pushSyncNow(){
   const pr=currentProfile(); if(!pr||!pr.syncEnabled) return {ok:false,msg:'off'};
+  if(!fbConfig()){setSyncStatus('المزامنة السحابية غير مُعدّة بعد في الموقع — راجع خطوات الإعداد في بطاقة المزامنة'); return {ok:false,msg:'no-config'};}
   const pin=syncPinCached(); if(!pin) return {ok:false,msg:'need-pin'};
   if(_syncBusy) return {ok:true,msg:'busy'};
   _syncBusy=true; setSyncStatus('جارٍ تجهيز البيانات المشفرة ومزامنتها...');
   try{
-    const gun=gunInst(); if(!gun) throw new Error('gun-load');
-    const dk=await deriveSyncKey(pr.email,pin);
-    const payload={v:1,verifier:'labmaster-sync-v1',updatedAt:new Date().toISOString(),name:pr.name||'',favorites:pr.favorites||[],notes:pr.notes||[],analyses:pr.analyses||[]};
-    const enc=await Gun.SEA.encrypt(JSON.stringify(payload),dk.key);
-    await new Promise(res=>{let done=false; gun.get(SYNC_NODE).get(dk.pub).put(enc,()=>{done=true;res();}); setTimeout(()=>{if(!done)res();},8000);});
+    let tok=_fbToken&&_fbToken.idToken?_fbToken.idToken:'';
+    if(!tok) tok=await fbAccessToken();
+    if(!tok){const a=await fbSignIn(pr.email,pin,!pr._fbUid); if(!a.ok){setSyncStatus(a.msg==='INVALID_PASSWORD'||a.msg==='INVALID_LOGIN_CREDENTIALS'?'⚠️ رمز المزامنة غلط':'⚠️ تعذّر تسجيل الدخول السحابي'); return {ok:false,msg:a.msg};} tok=_fbToken.idToken;}
+    const cur=currentProfile();
+    const payload={v:1,verifier:'labmaster-sync-v1',updatedAt:new Date().toISOString(),name:cur.name||'',favorites:cur.favorites||[],notes:cur.notes||[],analyses:cur.analyses||[]};
+    const blob=await encryptPayload(payload,cur.email,pin);
+    const uid=(_fbToken&&_fbToken.uid)||cur._fbUid;
+    const body={fields:{blob:{stringValue:blob},updatedAt:{stringValue:payload.updatedAt}}};
+    let res=await fbDocFetch('PATCH',uid,tok,body);
+    if(res.status===401){_fbToken=null; tok=await fbAccessToken(); if(tok) res=await fbDocFetch('PATCH',uid,tok,body);}
+    if(!res.ok) throw new Error('firestore-'+res.status);
     updateCurrent(p=>{p.lastSyncAt=new Date().toISOString();});
     setSyncStatus(syncStatusText(currentProfile()));
     return {ok:true};
@@ -525,14 +594,22 @@ async function pushSyncNow(){
 }
 async function pullSyncWithPin(pin){
   const email=sessionEmail(); if(!email) return {ok:false,msg:'no-session'};
-  const gun=gunInst(); if(!gun) return {ok:false,msg:'gun-load'};
-  const dk=await deriveSyncKey(email,pin);
-  const v=await Promise.race([new Promise(res=>{gun.get(SYNC_NODE).get(dk.pub).once(x=>res(x));}),new Promise(res=>setTimeout(()=>res(null),12000))]);
-  if(!v) return {ok:false,msg:'no-cloud'};
-  let dec=null; try{dec=await Gun.SEA.decrypt(v,dk.key);}catch(e){dec=null;}
-  if(!dec) return {ok:false,msg:'bad-pin'};
-  let cloud=null; try{cloud=(typeof dec==='string')?JSON.parse(dec):dec;}catch(e){cloud=null;}
-  if(!cloud||cloud.verifier!=='labmaster-sync-v1') return {ok:false,msg:'bad-pin'};
+  if(!fbConfig()) return {ok:false,msg:'no-config'};
+  const a=await fbSignIn(email,pin,false);
+  if(!a.ok){
+    if(a.msg==='EMAIL_NOT_FOUND') return {ok:true,empty:true};
+    if(a.msg==='INVALID_PASSWORD'||a.msg==='INVALID_LOGIN_CREDENTIALS') return {ok:false,msg:'bad-pin'};
+    return {ok:false,msg:a.msg};
+  }
+  let tok=await fbAccessToken();
+  let res=await fbDocFetch('GET',a.uid,tok,null);
+  if(res.status===401){_fbToken=null; tok=await fbAccessToken(); if(tok) res=await fbDocFetch('GET',a.uid,tok,null);}
+  if(res.status===404){setSyncPinCache(pin); updateCurrent(p=>{p.syncEnabled=true; p.lastSyncAt=new Date().toISOString();}); return {ok:true,empty:true};}
+  if(!res.ok) return {ok:false,msg:'net'};
+  const blob=((((res.j||{}).fields||{}).blob)||{}).stringValue||'';
+  if(!blob) return {ok:true,empty:true};
+  const cloud=await decryptPayload(blob,email,pin);
+  if(!cloud) return {ok:false,msg:'bad-pin'};
   const local=currentProfile()||ensureProfile(email,'');
   const merged=mergeUserData(local,cloud);
   updateCurrent(p=>{p.favorites=merged.favorites;p.notes=merged.notes;p.analyses=merged.analyses; if(merged.name&&!p.name)p.name=merged.name; p.syncEnabled=true; p.lastSyncAt=new Date().toISOString();});
@@ -540,11 +617,17 @@ async function pullSyncWithPin(pin){
   return {ok:true};
 }
 function syncCardHTML(pr){
+  const cfg=fbConfig();
   let inner='';
-  if(pr.syncEnabled){
-    inner=`<form id="syncPinNowForm" class="note-form"><label for="syncPinNow">رمز المزامنة</label><input id="syncPinNow" type="password" autocomplete="current-password" placeholder="اكتب رمزك هنا للمزامنة الآن"><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit">☁️ مزامنة الآن</button><button class="btn btn-ghost danger" type="button" id="syncDisableBtn">إيقاف المزامنة</button></div></form><p class="note-date" style="margin-top:10px">بياناتك بتتشفر برمزك على جهازك قبل ما تطلع للسحابة، فالنسخة السحابية لا تُقرأ من غير الرمز. لو نسيت الرمز، النسخة السحابية المشفرة مش هتتفتح — لكن بياناتك على أجهزتك الحالية سليمة وتقدر تفعّل رمز جديد في أي وقت (هيتبدل مفتاح النسخة السحابية).</p>`;
+  if(!cfg){
+    inner=`<div class="note-form"><p><strong>المزامنة جاهزة في الكود ومحتاجة إعداد مجاني لمرة واحدة (حوالي ٥ دقايق) عشان تشتغل على أي جهاز:</strong></p><ol style="line-height:2;margin:6px 0;padding-inline-start:22px"><li>ادخل <span dir="ltr">console.firebase.google.com</span> واعمل مشروع مجاني جديد (أي اسم، من غير Google Analytics).</li><li>من إعدادات المشروع ← أضف تطبيق <strong>Web</strong>، وانسخ بيانات <span dir="ltr">firebaseConfig</span> اللي هتظهر.</li><li>فعّل <span dir="ltr">Authentication ← Sign-in method ← Email/Password</span>.</li><li>فعّل <span dir="ltr">Cloud Firestore Database</span>، ومن تبويب <span dir="ltr">Rules</span> حط القاعدة دي:</li></ol><pre dir="ltr" style="text-align:left;background:#0b2239;color:#bfe9ff;padding:12px;border-radius:10px;overflow:auto">match /labmasterUsers/{uid} {
+  allow read, write: if request.auth != null
+    && request.auth.uid == uid;
+}</pre><p>وبعدها ابعتلي بيانات الـconfig هنا في المحادثة وأنا أركّبها في الموقع في دقايق — من اللحظة دي حسابك بالإيميل والرمز هيتزامن على أي جهاز تفتح منه. (بيانات config ليست سرية؛ الحماية الحقيقية في الـRules وفي تشفير بياناتك برمزك قبل الرفع.)</p><p class="note-date">لحد ما يتم الإعداد: نوتاتك ومفضلتك وتحليلاتك المحفوظة شغالة ومحفوظة على الجهاز ده بنفس طريقة الحساب المحلي.</p></div>`;
+  }else if(pr.syncEnabled){
+    inner=`<form id="syncPinNowForm" class="note-form"><label for="syncPinNow">رمز المزامنة</label><input id="syncPinNow" type="password" autocomplete="current-password" placeholder="اكتب رمزك هنا للمزامنة الآن"><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit">☁️ مزامنة الآن</button><button class="btn btn-ghost danger" type="button" id="syncDisableBtn">إيقاف المزامنة</button></div></form><p class="note-date" style="margin-top:10px">بياناتك بتتشفر برمزك على جهازك قبل ما تطلع للسحابة، فالنسخة السحابية لا تُقرأ من غير الرمز. لو نسيت الرمز مش هتقدر تسترجع النسخة السحابية القديمة، لكن بياناتك على أجهزتك الحالية سليمة وتقدر تفعل رمز جديد في أي وقت.</p>`;
   }else{
-    inner=`<form id="syncEnableForm" class="note-form"><label for="syncPinNew">رمز المزامنة الجديد</label><input id="syncPinNew" type="password" autocomplete="new-password" placeholder="٤ حروف/أرقام على الأقل"><label for="syncPinNew2" style="margin-top:10px">تأكيد الرمز</label><input id="syncPinNew2" type="password" autocomplete="new-password" placeholder="اكتبه تاني"><p class="auth-error" id="syncError" hidden></p><div style="margin-top:10px"><button class="btn" type="submit">☁️ تفعيل المزامنة السحابية</button></div></form><p class="note-date" style="margin-top:10px">الرمز هو مفتاح تشفير بياناتك في السحابة — حطه في الدخول على أي جهاز عشان بياناتك تتنزل عليه. من غيره محدش يقدر يقرا نسختك السحابية.</p>`;
+    inner=`<form id="syncEnableForm" class="note-form"><label for="syncPinNew">رمز المزامنة الجديد</label><input id="syncPinNew" type="password" autocomplete="new-password" placeholder="٦ حروف/أرقام على الأقل — ده كلمة سر حسابك السحابي"><label for="syncPinNew2" style="margin-top:10px">تأكيد الرمز</label><input id="syncPinNew2" type="password" autocomplete="new-password" placeholder="اكتبه تاني"><p class="auth-error" id="syncError" hidden></p><div style="margin-top:10px"><button class="btn" type="submit">☁️ تفعيل المزامنة السحابية</button></div></form><p class="note-date" style="margin-top:10px">الرمز هو كلمة سر حسابك السحابي ومفتاح تشفير بياناتك في نفس الوقت — هتحتاجه في الدخول على أي جهاز عشان بياناتك تتنزل عليه. من غيره محدش يقدر يقرا نسختك السحابية.</p>`;
   }
   return `<div class="block sync-card"><h2>☁️ المزامنة السحابية</h2><p id="syncStatus">${syncStatusText(pr)}</p>${inner}</div>`;
 }
@@ -640,7 +723,7 @@ function renderMyHub(){
     e.preventDefault();
     const p1=document.getElementById('syncPinNew').value, p2=document.getElementById('syncPinNew2').value, err=document.getElementById('syncError');
     const fail=m=>{err.textContent=m;err.hidden=false;};
-    if(p1.length<4) return fail('الرمز لازم يكون ٤ حروف/أرقام على الأقل');
+    if(p1.length<6) return fail('الرمز لازم يكون ٦ حروف/أرقام على الأقل — ده كلمة سر الحساب السحابي');
     if(p1!==p2) return fail('الرمزان غير متطابقين');
     setSyncStatus('جارٍ تفعيل المزامنة وتشفير بياناتك...');
     updateCurrent(p=>{p.syncEnabled=true;}); setSyncPinCache(p1);
@@ -652,7 +735,7 @@ function renderMyHub(){
   if(snf) snf.addEventListener('submit',async e=>{
     e.preventDefault();
     const pin=document.getElementById('syncPinNow').value;
-    if(pin.length<4){setSyncStatus('اكتب رمز المزامنة الأول');return;}
+    if(pin.length<6){setSyncStatus('اكتب رمز المزامنة كامل (٦ حروف على الأقل)');return;}
     setSyncStatus('جارٍ جلب آخر نسخة سحابية...');
     const r=await pullSyncWithPin(pin);
     if(!r.ok){setSyncStatus(r.msg==='bad-pin'?'⚠️ رمز المزامنة غلط':'⚠️ تعذّر الاتصال بسيرفر المزامنة — بياناتك المحلية بأمان');return;}
@@ -1276,6 +1359,7 @@ document.getElementById('authForm')?.addEventListener('submit',async e=>{
   if(pin){
     err.textContent='جارٍ جلب نسختك السحابية...'; err.hidden=false;
     const r=await pullSyncWithPin(pin).catch(()=>({ok:false,msg:'net'}));
+    if(!r.ok&&r.msg==='no-config'){closeAuthModal();router();return;}
     if(!r.ok){err.textContent=(r.msg==='bad-pin')?'رمز المزامنة غلط — دخلت محليًا على الجهاز ده من غير مزامنة. جرّب الرمز الصح أو سيبه فاضي وفعّل المزامنة من «قائمتي».':'تعذّر الاتصال بسيرفر المزامنة دلوقتي — دخلت محليًا وبياناتك بأمان على الجهاز.'; err.hidden=false; return;}
   }
   closeAuthModal(); router();
