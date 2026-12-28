@@ -786,10 +786,10 @@ function commMsgHTML(m,isReply){
   const name=(m.authorName||'عضو')+(mine?' (أنت)':'');
   const initial=String(m.authorName||'ع').trim().charAt(0)||'ع';
   let actions='';
-  if(!isReply) actions+=`<button class="btn btn-ghost btn-small" type="button" data-reply="${m._id}">↩ رد</button>`;
-  if(mine) actions+=`<button class="btn btn-ghost btn-small" type="button" data-msg-edit="${m._id}">تعديل</button><button class="btn btn-ghost btn-small danger" type="button" data-msg-del="${m._id}">حذف</button>`;
+  if(!isReply) actions+=`<button class="btn-comm-act" type="button" data-reply="${m._id}">↩ رد</button>`;
+  if(mine) actions+=`<button class="btn-comm-act" type="button" data-msg-edit="${m._id}">تعديل</button><button class="btn-comm-act danger" type="button" data-msg-del="${m._id}">حذف</button>`;
   const editBox=_comm.editing===m._id?`<div style="margin-top:10px"><textarea class="note-edit" id="editMsgText" rows="3">${esc(m.body)}</textarea><div class="note-actions"><button class="btn btn-small" type="button" data-msg-save="${m._id}">حفظ التعديل</button><button class="btn btn-ghost btn-small" type="button" data-msg-cancel>إلغاء</button></div></div>`:'';
-  return `<div class="chat-msg ${isReply?'chat-reply':''}" data-mid="${m._id}"><div class="avatar-sm" aria-hidden="true">${esc(initial)}</div><div class="chat-body"><div class="chat-head"><strong>${esc(name)}</strong><span class="note-date">${fmtDateTime(m.createdAt)}</span></div><p class="chat-text">${esc(m.body).replace(/\n/g,'<br>')}</p><div class="note-actions">${actions}</div>${editBox}</div></div>`;
+  return `<div class="chat-msg ${isReply?'reply':''} ${mine?'mine':''}" data-mid="${m._id}"><div class="avatar-sm" aria-hidden="true">${esc(initial)}</div><div class="chat-body">${isReply?'<div class="chat-reply-label">↩ رد على رسالة</div>':''}<div class="chat-head"><strong class="chat-name${mine?' mine':''}">${esc(name)}</strong><span class="chat-time">${fmtDateTime(m.createdAt)}</span></div><p class="chat-text">${esc(m.body).replace(/\n/g,'<br>')}</p><div class="chat-actions">${actions}</div>${editBox}</div></div>`;
 }
 function commListHTML(msgs){
   if(!msgs.length) return '<div class="block empty">لسه مفيش رسائل هنا — اكتب أول رسالة أو سؤال تحت.</div>';
@@ -845,7 +845,7 @@ function commCardHTML(c){
 }
 function renderCommunitiesList(){
   const box=document.getElementById('myCommunitiesList'); if(!box) return;
-  const invites=(_comm.invites||[]).map(iv=>`<div class="block comm-card" style="border-color:var(--teal)"><strong>✉ دعوة للانضمام إلى «${esc(iv.comm.name)}»</strong><div class="note-actions"><button class="btn btn-small" type="button" data-accept-invite="${iv.communityId}">قبول والانضمام</button></div></div>`).join('');
+  const invites=(_comm.invites||[]).map(iv=>`<div class="comm-invite-card"><h3>✉ دعوة للانضمام إلى «${esc(iv.comm.name)}»</h3><p>منشئ المجتمع ضافك — اقبل الدعوة عشان تظهر في مجتمعاتك الخاصة وتقدر تشارك في الشات.</p><div class="note-actions"><button class="btn btn-small" type="button" data-accept-invite="${iv.communityId}">قبول والانضمام</button></div></div>`).join('');
   box.innerHTML=invites+(_comm.communities.length?_comm.communities.map(commCardHTML).join(''):'<div class="block empty">لسه ما عملتش مجتمع خاص — اعمل واحد من الفورم اللي فوق، أو انضم بلينك دعوة من صديق.</div>');
 }
 async function addCommunityToMyProfile(cid){
@@ -988,13 +988,13 @@ async function initCommunity(){
   const el=document.getElementById('communityApp'); if(!el) return false;
   const anonDef=!!_comm.profile.anonymousDefault;
   el.innerHTML=`
-    <div class="block profile-card">
-      <div class="avatar" aria-hidden="true">${esc(String(_comm.profile.displayName||'ع').trim().charAt(0).toUpperCase())}</div>
-      <div style="flex:1;min-width:220px">
+    <div class="comm-card profile-card">
+      <div class="comm-avatar" aria-hidden="true">${esc(String(_comm.profile.displayName||'ع').trim().charAt(0).toUpperCase())}</div>
+      <div class="comm-profile-info">
         <label for="commDisplayName" style="font-weight:800">اسمك في المجتمع</label>
         <input id="commDisplayName" type="text" value="${esc(_comm.profile.displayName||'')}" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-top:6px">
-        <div class="note-actions"><button class="btn btn-ghost btn-small" type="button" id="commSaveProfile">حفظ بياناتي</button><span class="chip chip-test" dir="ltr">ID: ${esc(_comm.profile.shortId||'')}</span><button class="btn btn-ghost btn-small" type="button" data-copy-comm="${esc(_comm.profile.shortId||'')}">نسخ الـID</button></div>
-        <p class="note-date" style="margin-top:6px">ابعت الـID ده لصحابك عشان يضيفوك في مجتمعاتهم الخاصة، أو ابحث عنهم بنفس الـID من مجتمعك.</p>
+        <div class="comm-profile-action"><button class="btn btn-ghost btn-small" type="button" id="commSaveProfile">حفظ بياناتي</button><span class="chip chip-test" dir="ltr">ID: ${esc(_comm.profile.shortId||'')}</span><button class="btn btn-ghost btn-small" type="button" data-copy-comm="${esc(_comm.profile.shortId||'')}">نسخ الـID</button></div>
+        <p class="comm-note">ابعت الـID ده لصحابك عشان يضيفوك في مجتمعاتهم الخاصة، أو ابحث عنهم بنفس الـID من مجتمعك.</p>
       </div>
     </div>
     <div id="commJoinMsg" style="font-weight:800;color:var(--green);margin-bottom:8px"></div>
@@ -1003,30 +1003,30 @@ async function initCommunity(){
       <button class="btn btn-ghost" type="button" data-comm-tab="private">🔒 مجتمعاتي الخاصة</button>
     </div>
     <div id="commMainPanel">
-      <div class="block"><h2>المجتمع العام</h2><p style="color:var(--muted)">لكل الأعضاء المسجلين — اسأل سؤال، شارك معلومة مفيدة من شغلك، ورد على غيرك.</p>
+      <div class="comm-card"><h2>المجتمع العام</h2><p style="color:var(--comm-muted)">لكل الأعضاء المسجلين — اسأل سؤال، شارك معلومة مفيدة من شغلك، ورد على غيرك.</p>
         <div id="commMessagesMain" class="chat-box"><div class="block empty">جارٍ تحميل الرسائل...</div></div>
-        <form id="commFormMain" class="note-form">
-          <div id="replyLabelMain" class="note-date"></div>
+        <form id="commFormMain" class="note-form comm-form">
+          <div id="replyLabelMain" class="reply-label"></div>
           <label for="commTextMain">رسالة جديدة للمجتمع</label>
           <textarea id="commTextMain" rows="3" placeholder="اكتب سؤالك أو معلومتك هنا... مثال: لو العينة hemolyzed والبوتاسيوم عالي، بتعملوا ايه في معملكم؟"></textarea>
-          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit">نشر في المجتمع</button><button class="btn btn-ghost" type="button" data-refresh-comm>⟳ تحديث الرسائل</button></div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn-send-comm" type="submit">نشر في المجتمع</button><button class="btn-refresh-comm" type="button" data-refresh-comm>⟳ تحديث الرسائل</button></div>
         </form>
       </div>
     </div>
     <div id="commPrivatePanel" hidden>
       <div id="commListWrap">
-        <form id="commCreateForm" class="block note-form"><h2>🔒 إنشاء مجتمع خاص</h2><label for="commNewName">اسم المجتمع</label><input id="commNewName" type="text" placeholder="مثال: فريق مناوبة السبت" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-top:6px"><div style="margin-top:10px"><button class="btn" type="submit">＋ إنشاء المجتمع</button></div><p class="note-date" style="margin-top:8px">بعد الإنشاء انسخ «لينك الدعوة» وابعه للي عايزهم، أو ضيفهم بالـID أو الاسم. محدش غير الأعضاء هيشوف رسائله.</p></form>
+        <form id="commCreateForm" class="comm-create"><h2>🔒 إنشاء مجتمع خاص</h2><label for="commNewName">اسم المجتمع</label><input id="commNewName" type="text" placeholder="مثال: فريق مناوبة السبت" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-top:6px"><div style="margin-top:10px"><button class="btn" type="submit">＋ إنشاء المجتمع</button></div><p class="note-date" style="margin-top:8px">بعد الإنشاء انسخ «لينك الدعوة» وابعه للي عايزهم، أو ضيفهم بالـID أو الاسم. محدش غير الأعضاء هيشوف رسائله.</p></form>
         <div id="myCommunitiesList"></div>
       </div>
       <div id="privateChatWrap" hidden>
-        <div class="block"><button class="btn btn-ghost btn-small" type="button" data-comm-back>→ كل مجتمعاتي</button>
-          <h2 id="privateChatTitle" style="margin-top:10px"></h2>
+        <div class="comm-card"><button class="btn btn-ghost btn-small comm-back" type="button" data-comm-back>→ كل مجتمعاتي</button>
+          <h2 id="privateChatTitle" class="comm-private-title"></h2>
           <div id="commMessagesPriv" class="chat-box"><div class="block empty">جارٍ تحميل الرسائل...</div></div>
-          <form id="commFormPriv" class="note-form">
-            <div id="replyLabelPriv" class="note-date"></div>
+          <form id="commFormPriv" class="note-form comm-form">
+            <div id="replyLabelPriv" class="reply-label"></div>
             <label for="commTextPriv">رسالة في المجتمع الخاص</label>
             <textarea id="commTextPriv" rows="3" placeholder="اكتب رسالتك لأعضاء المجتمع..."></textarea>
-            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit">نشر</button><button class="btn btn-ghost" type="button" data-refresh-comm>⟳ تحديث</button></div>
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn-send-comm" type="submit">نشر</button><button class="btn-refresh-comm" type="button" data-refresh-comm>⟳ تحديث</button></div>
           </form>
         </div>
       </div>
@@ -1051,7 +1051,7 @@ function renderCommunity(){
   document.title='المجتمع | LabMaster';
   _comm={uid:null,profile:null,main:null,current:'main',replyTo:null,editing:null,communities:[],messages:[]};
   const pr=currentProfile();
-  $app.innerHTML=`<section class="section"><div class="container"><div class="section-head"><h2>💬 مجتمع LabMaster</h2><p>اسأل، شارك معلومة من شغلك، ورد على زملائك باسمك مباشرة. واعمل مجتمعك الخاص وادعُ فيه اللي تختاره.</p></div><div id="communityApp"><div class="block empty">جارٍ تجهيز المجتمع...</div></div></div></section>`;
+  $app.innerHTML=`<section class="section"><div class="container community-app"><div class="section-head comm-header"><h2 class="comm-title">💬 مجتمع <span>LabMaster</span></h2><p class="comm-subtitle">اسأل، شارك معلومة من شغلك، ورد على زملائك باسمك مباشرة. واعمل مجتمعك الخاص وادعُ فيه اللي تختاره.</p></div><div id="communityApp"><div class="block empty">جارٍ تجهيز المجتمع...</div></div></div></section>`;
   if(!pr){ renderCommunityGate(false); return; }
   initCommunity();
 }

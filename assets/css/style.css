@@ -431,15 +431,14 @@ table.tbl tr:nth-child(even) td{background:#f4f9fa}
   --comm-border:#e3eaf2;
   --comm-accent:#0b3d66;
   --comm-accent-hover:#0e5a8c;
-  --comm-teal:#10a37f;
-  --comm-teal-hover:#0e8c6b;
+  --comm-teal:#0e9db8;
+  --comm-teal-hover:#0b7d96;
   --comm-note:#8a97a5;
   --comm-text:#1f2937;
   --comm-muted:#6b7280;
   --comm-radius:16px;
   --comm-shadow:0 6px 18px rgba(11,61,102,0.07);
 }
-body{background:var(--comm-bg)}
 .community-app{max-width:900px;margin:0 auto;padding:26px 16px}
 .comm-header{text-align:right;margin-bottom:24px}
 .comm-title{font-size:28px;font-weight:900;color:var(--comm-accent);margin:0 0 8px}
