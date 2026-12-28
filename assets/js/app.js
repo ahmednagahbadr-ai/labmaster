@@ -463,7 +463,7 @@ function renderPhlebotomy(){
       <div class="img-frame"><img loading="lazy" src="assets/images/tubes-butterfly.webp" alt="طقم سحب دم Vacutainer بإبرة فراشة وحامل أنبوبة" style="width:100%;height:100%;object-fit:cover;object-position:center 45%;min-height:260px" onerror="this.style.display='none'"><p class="caption">طقم سحب الدم Vacutainer: إبرة فراشة (Butterfly) + حامل + أنبوبة — صورة حقيقية Wikimedia Commons</p></div>
       <div class="block" style="margin:0"><h2>🎬 شاهد السحب الصحيح داخل الموقع</h2>
         ${videoCard('LC9LABPts7M','Phlebotomy: Venipuncture Procedure','Medical Lab Lady Gill')}
-        <div style="margin-top:14px">${videoCard('OYPB0iiJI1M','Order of Draw — ترتيب الأنابيب','RegisteredNurseRN')}</div>
+        <div style="margin-top:14px">${videoCard('OYPB0iiJI1M','Order of Draw — ترتيب الأنابيب (نسخة محلية: سحب فعلي بأنابيب متعددة)','Wikimedia Commons')}</div>
       </div>
     </div>
 
