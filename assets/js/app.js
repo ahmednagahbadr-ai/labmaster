@@ -1214,6 +1214,7 @@ function renderResults(){
       const _engineOut=runPatternRules(_ctx);
       _engineOut.forEach(f=>findings.push(f));
     }
+    const sevOrder={crit:0,alert:1,warn:2,info:3,good:4};
     findings.sort((a,b)=>sevOrder[a.level]-sevOrder[b.level]);
     const _ctxR=buildCtx(flags,_st);
     _ctxR._flags=flags;
@@ -1369,7 +1370,7 @@ document.addEventListener('click',e=>{
   if(fav){e.preventDefault(); toggleBookmark(fav.dataset.fav); return;}
   if(e.target.closest('[data-open-auth]')){openAuthModal(); return;}
   const aOpen=e.target.closest('[data-analysis-open]');
-  if(aOpen){const item=profileAnalyses().find(a=>a.id===aOpen.dataset.analysisOpen); if(item){try{sessionStorage.setItem('labmaster_pending_analysis',JSON.stringify(item));}catch(err){} location.hash='#results'; if(location.hash==='#results') router();} return;}
+  if(aOpen){const item=profileAnalyses().find(a=>a.id===aOpen.dataset.analysisOpen); if(item){try{sessionStorage.setItem('labmaster_pending_analysis',JSON.stringify(item));}catch(err){} location.hash='#results';} return;}
   const aDel=e.target.closest('[data-analysis-del]');
   if(aDel){ if(confirm('حذف التحليل المحفوظ ده نهائيًا؟')){deleteAnalysis(aDel.dataset.analysisDel); router();} return;}
   const del=e.target.closest('[data-note-del]');
