@@ -42,7 +42,7 @@ const TESTS_F = [
  quiz:{q:'الفجوة الأوزمولالية الكبيرة مع حماض تعني؟', o:['كحولات سامة محتملة','سكر صائم بسيط','كلى طبيعية','أنيميا'], a:0, ex:'جسيمات غريبة صغيرة ترفع الأوزمولية المقاسة.'},
  video:null},
 
-{id:'toxicology-levels', ar:'مستويات السموم الحادة (باراسيتامول/ساليسیلات/كحول)', en:'Acute Toxicology Levels: Paracetamol·Salicylate·Ethanol', abbr:'Tox Levels', dept:'chemistry', icon:'☠️',
+{id:'toxicology-levels', ar:'مستويات السموم الحادة (باراسيتامول/ساليسيلات/كحول)', en:'Acute Toxicology Levels: Paracetamol·Salicylate·Ethanol', abbr:'Tox Levels', dept:'chemistry', icon:'☠️',
  tube:'ذهبي Serum (مغلق)', tubeHex:'#f2b705', sample:'سيرم', prep:'سحب فوري عند الشك؛ توثيق وقت الابتلاع والكمية', volume:'5 مل',
  method:'مناعي/إنزيمي: Paracetamol وSalicylate وEthanol (وVM/MS متخصصة لأدوية أخرى). باراسيتامول يُرسم على منحنى Rumack-Matthew بوقت الابتلاع. خطورة باراسيتامول في كبد بعد 24–72 ساعة بصمت إنزيمي أول.',
  why:['جرعات زائدة مقصودة/عرضية، غيبوبة مجهولة المصدر، أطفال ابتلعوا أدوية.'],
