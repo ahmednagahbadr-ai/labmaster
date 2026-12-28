@@ -387,3 +387,33 @@ table.tbl tr:nth-child(even) td{background:#f4f9fa}
 .img-lightbox-box img{width:100%;height:auto;max-height:calc(100vh - 130px);object-fit:contain;background:#fff;border-radius:14px;display:block}
 .img-lightbox-box figcaption{color:#fff;text-align:center;margin-top:10px;font-size:14px;line-height:1.8}
 .micro-card img,.img-frame img,.hero-img img{cursor:zoom-in}
+
+/* ===== حساب المستخدم: مفضلة + نوتات + نافذة دخول ===== */
+.auth-btn{white-space:nowrap;padding:8px 16px;font-size:13.5px;flex-shrink:0}
+.test-card{position:relative}
+.fav-star{position:absolute;top:12px;inset-inline-start:12px;background:#fff;border:1px solid var(--line);border-radius:999px;width:38px;height:38px;font-size:18px;cursor:pointer;line-height:1;color:var(--teal);z-index:2}
+.fav-star.on{background:#fff7e0;border-color:#e8c766}
+.fav-star:hover{transform:scale(1.08)}
+.my-notes .note-item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.note-item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.note-text{white-space:pre-wrap;line-height:1.9;margin:0 0 8px}
+.note-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.note-date{color:var(--muted);font-size:12.5px}
+.note-empty{color:var(--muted);line-height:1.9}
+.note-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn-small{padding:6px 14px;font-size:13px}
+.btn.danger,.note-actions .danger{color:#b42318;border-color:#b42318}
+.chip-test{background:#e6f4f4;color:var(--teal);text-decoration:none}
+.chip-general{background:#eef2f7;color:var(--muted)}
+.note-form textarea,.note-form select,.note-edit,.auth-box input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-top:6px;background:#fff;color:inherit}
+.note-form label,.auth-box label{display:block;font-weight:800}
+.auth-box label{margin:14px 0 0}
+.profile-card{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.profile-card .avatar{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--teal),#0b3d66);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;flex-shrink:0}
+.auth-modal{display:none;position:fixed;inset:0;z-index:230;overflow-y:auto;padding:22px 14px}
+.auth-modal.open{display:block}
+.auth-backdrop{position:fixed;inset:0;background:rgba(4,18,32,.88)}
+.auth-box{position:relative;background:#fff;width:min(440px,94vw);margin:6vh auto 0;border-radius:18px;padding:26px;animation:suggestIn .18s ease-out}
+.auth-box h2{margin:0 0 8px}
+.auth-error{color:#b42318;font-weight:700;margin-top:10px}
+.auth-note{color:var(--muted);font-size:12.5px;line-height:1.8;margin-top:12px}

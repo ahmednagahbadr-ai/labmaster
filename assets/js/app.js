@@ -213,6 +213,7 @@ function renderHome(){
 /* ================= TEST CARD ================= */
 function testCard(t){
   return `<article class="card test-card">
+    <button type="button" class="fav-star ${isBookmarked(t.id)?'on':''}" data-fav="${t.id}" aria-label="أضف للمفضلة" title="المفضلة الخاصة بي">${isBookmarked(t.id)?'⭐':'☆'}</button>
     <div class="abbr">${esc(t.abbr)}</div>
     <h3 style="margin:2px 0">${esc(t.ar)}</h3>
     <p class="en" style="direction:ltr;text-align:right">${esc(t.en)}</p>
@@ -401,6 +402,8 @@ function renderTestDetail(id){
 
     ${testVideoSection(t)}
 
+    ${testNotesBlock(t)}
+
     <div class="notes-box"><h2>⭐ Golden Notes — أهم ما يُحفظ</h2>${list(t.notes)}</div>
     <div class="warn-box"><h2>⚠️ أخطاء شائعة وأسباب رفض العينة</h2>${list(t.pitfalls)}</div>
 
@@ -416,7 +419,9 @@ function renderTestDetail(id){
     ${related.length?`<div class="section-head" style="margin-top:10px"><h2 style="font-size:26px">تحاليل مرتبطة من نفس القسم</h2></div><div class="grid grid-3">${related.map(testCard).join('')}</div>`:''}
   </div></section>`;
   const bm=document.getElementById('bmBtn');
-  bm.addEventListener('click',()=>{toggleBookmark(t.id);bm.textContent=isBookmarked(t.id)?'⭐ محفوظ في المفضلة':'☆ احفظ في المفضلة';});
+  bm.addEventListener('click',()=>{if(toggleBookmark(t.id)) bm.textContent=isBookmarked(t.id)?'⭐ محفوظ في المفضلة':'☆ احفظ في المفضلة';});
+  const tnf=document.getElementById('testNoteForm');
+  if(tnf) tnf.addEventListener('submit',e=>{e.preventDefault();const ta=document.getElementById('testNoteText');if(addNote(ta.value,t.id)){editingNoteId=null;refreshNotesLists();ta.value='';}});
   document.querySelectorAll('#quizOpts .quiz-opt').forEach(b=>b.addEventListener('click',()=>{
     const i=+b.dataset.i, fb=document.getElementById('quizFb');
     document.querySelectorAll('#quizOpts .quiz-opt').forEach(x=>{x.disabled=true;x.classList.toggle('correct',+x.dataset.i===t.quiz.a);if(+x.dataset.i===i&&i!==t.quiz.a)x.classList.add('wrong');});
@@ -428,9 +433,138 @@ function renderTestDetail(id){
     try{await navigator.clipboard.writeText(b.dataset.copy);const old=b.textContent;b.textContent='تم النسخ ✓';setTimeout(()=>b.textContent=old,1800);}catch(e){b.textContent='انسخ يدويًا';}
   }));
 }
-function bookmarks(){try{return JSON.parse(localStorage.getItem('labmaster_bm')||'[]')}catch(e){return[]}}
+/* ===== حساب المستخدم بالإيميل: ملف لكل إيميل (مفضلته ونوتاته) محفوظ على الجهاز ===== */
+const PROFILES_KEY='labmaster_profiles_v1', SESSION_KEY='labmaster_session_v1';
+let editingNoteId=null;
+function loadProfiles(){try{return JSON.parse(localStorage.getItem(PROFILES_KEY)||'{}')}catch(e){return{}}}
+function saveProfiles(p){try{localStorage.setItem(PROFILES_KEY,JSON.stringify(p))}catch(e){}}
+function sessionEmail(){try{return localStorage.getItem(SESSION_KEY)||''}catch(e){return''}}
+function currentProfile(){const em=sessionEmail();if(!em)return null;const all=loadProfiles();return all[em]||null;}
+function ensureProfile(email,name){
+  const em=String(email||'').trim().toLowerCase(); const all=loadProfiles();
+  if(!all[em]) all[em]={name:(name||'').trim(),email:em,createdAt:new Date().toISOString(),favorites:[],notes:[]};
+  if(name&&String(name).trim()) all[em].name=String(name).trim();
+  if(!all[em]._bmMigrated){
+    try{const legacy=JSON.parse(localStorage.getItem('labmaster_bm')||'[]'); if(Array.isArray(legacy)&&legacy.length){all[em].favorites=[...new Set([...(all[em].favorites||[]),...legacy])]; localStorage.removeItem('labmaster_bm');}}catch(e){}
+    all[em]._bmMigrated=true;
+  }
+  saveProfiles(all); return all[em];
+}
+function updateCurrent(mut){const em=sessionEmail();if(!em)return null;const all=loadProfiles();const pr=all[em];if(!pr)return null;mut(pr);all[em]=pr;saveProfiles(all);return pr;}
+function validEmail(em){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(em||'').trim());}
+function loginWithEmail(email,name){ensureProfile(email,name);try{localStorage.setItem(SESSION_KEY,String(email).trim().toLowerCase())}catch(e){} updateAuthUI();}
+function logout(){try{localStorage.removeItem(SESSION_KEY)}catch(e){} updateAuthUI();}
+function updateAuthUI(){
+  const btn=document.getElementById('authBtn'); if(!btn)return;
+  const pr=currentProfile();
+  if(pr){const label=pr.name||pr.email.split('@')[0]; btn.textContent='👤 '+(label.length>18?label.slice(0,18)+'…':label); btn.dataset.mode='hub'; btn.title=pr.email;}
+  else{btn.textContent='دخول بالإيميل'; btn.dataset.mode='login'; btn.title='';}
+}
+function openAuthModal(){
+  const m=document.getElementById('authModal'); if(!m)return;
+  const pr=currentProfile();
+  const lo=document.getElementById('authLogoutBtn'); if(lo) lo.hidden=!pr;
+  const em=document.getElementById('authEmail'); if(pr&&em&&!em.value) em.value=pr.email;
+  const nm=document.getElementById('authName'); if(pr&&nm&&!nm.value) nm.value=pr.name||'';
+  const err=document.getElementById('authError'); if(err) err.hidden=true;
+  m.classList.add('open'); m.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden';
+  setTimeout(()=>{const f=pr?document.getElementById('authName'):em; if(f)f.focus();},50);
+}
+function closeAuthModal(){
+  const m=document.getElementById('authModal'); if(!m)return;
+  m.classList.remove('open'); m.setAttribute('aria-hidden','true');
+  if(!document.getElementById('videoModal')?.classList.contains('open')&&!document.getElementById('imgLightbox')?.classList.contains('open')) document.body.style.overflow='';
+}
+function bookmarks(){const pr=currentProfile();return pr&&Array.isArray(pr.favorites)?pr.favorites:[]}
 function isBookmarked(id){return bookmarks().includes(id)}
-function toggleBookmark(id){let b=bookmarks();b=b.includes(id)?b.filter(x=>x!==id):[...b,id];localStorage.setItem('labmaster_bm',JSON.stringify(b));}
+function refreshFavStars(){
+  document.querySelectorAll('[data-fav]').forEach(b=>{const on=isBookmarked(b.dataset.fav); b.classList.toggle('on',on); b.textContent=on?'⭐':'☆';});
+  document.querySelectorAll('[data-count-fav]').forEach(s=>s.textContent=bookmarks().length);
+}
+function toggleBookmark(id){
+  if(!currentProfile()){openAuthModal();return false;}
+  updateCurrent(pr=>{pr.favorites=pr.favorites.includes(id)?pr.favorites.filter(x=>x!==id):[...pr.favorites,id];});
+  refreshFavStars(); return true;
+}
+/* ===== نوتات المستخدم: عامة أو مربوطة بتحليل ===== */
+function profileNotes(){const pr=currentProfile();return pr&&Array.isArray(pr.notes)?pr.notes:[]}
+function testById(id){return (typeof TESTS_ALL!=='undefined'?TESTS_ALL:[]).find(x=>x.id===id)||null}
+function fmtDate(iso){try{return new Date(iso).toLocaleDateString('ar-EG',{year:'numeric',month:'short',day:'numeric'})}catch(e){return''}}
+function addNote(text,testId){
+  if(!currentProfile()){openAuthModal();return null;}
+  const txt=String(text||'').trim(); if(!txt) return null;
+  const note={id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),text:txt,testId:testId||null,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+  updateCurrent(pr=>{pr.notes=[note,...(pr.notes||[])]}); return note;
+}
+function deleteNote(id){updateCurrent(pr=>{pr.notes=(pr.notes||[]).filter(n=>n.id!==id)})}
+function updateNoteText(id,text){const txt=String(text||'').trim(); if(!txt)return; updateCurrent(pr=>{pr.notes=(pr.notes||[]).map(n=>n.id===id?Object.assign({},n,{text:txt,updatedAt:new Date().toISOString()}):n)})}
+function noteItemHTML(n,editing){
+  const tt=n.testId?testById(n.testId):null;
+  if(editing===n.id){
+    return `<div class="note-item editing" data-note="${n.id}"><textarea class="note-edit" rows="3" aria-label="تعديل النوتة">${esc(n.text)}</textarea><div class="note-actions"><button class="btn btn-small" type="button" data-note-save="${n.id}">حفظ</button><button class="btn btn-ghost btn-small" type="button" data-note-cancel>إلغاء</button></div></div>`;
+  }
+  return `<div class="note-item" data-note="${n.id}"><p class="note-text">${esc(n.text)}</p><div class="note-meta">${tt?`<a class="chip chip-test" href="#test/${tt.id}">🔬 ${esc(tt.ar)}</a>`:`<span class="chip chip-general">📝 نوتة عامة</span>`}<span class="note-date">${fmtDate(n.updatedAt||n.createdAt)}</span></div><div class="note-actions"><button class="btn btn-ghost btn-small" type="button" data-note-edit="${n.id}">تعديل</button><button class="btn btn-ghost btn-small danger" type="button" data-note-del="${n.id}">حذف</button></div></div>`;
+}
+function refreshNotesLists(){
+  document.querySelectorAll('[data-notes-list]').forEach(box=>{
+    const tid=box.dataset.test;
+    const list=profileNotes().filter(n=>tid==='all'?true:n.testId===tid);
+    box.innerHTML=list.length?list.map(n=>noteItemHTML(n,editingNoteId)).join(''):(tid==='all'?'<div class="block empty">لسه مفيش نوتات — اكتب أول نوتة من الفورم اللي فوق.</div>':'<p class="note-empty">لسه مفيش نوتات على التحليل دا — اكتب أول واحدة تحت.</p>');
+  });
+  document.querySelectorAll('[data-count-notes]').forEach(s=>s.textContent=profileNotes().length);
+}
+function testNotesBlock(tt){
+  if(!currentProfile()) return `<div class="block my-notes"><h2>📝 نوتاتي على هذا التحليل</h2><p>ادخل بالإيميل واكتب نوتاتك الخاصة بالتحليل دا (تنبيهات من شغلك، حيل للسحب، أسئلة...) — هتلاقيها هنا كل مرة تفتح الصفحة، ومش هتظهر لأي حد تاني.</p><button class="btn" type="button" data-open-auth>دخول بالإيميل</button></div>`;
+  const mine=profileNotes().filter(n=>n.testId===tt.id);
+  return `<div class="block my-notes"><h2>📝 نوتاتي على هذا التحليل</h2><div data-notes-list data-test="${tt.id}">${mine.length?mine.map(n=>noteItemHTML(n,editingNoteId)).join(''):'<p class="note-empty">لسه مفيش نوتات على التحليل دا — اكتب أول واحدة تحت.</p>'}</div><form id="testNoteForm" class="note-form"><label for="testNoteText">نوتة جديدة على ${esc(tt.ar)}</label><textarea id="testNoteText" rows="3" placeholder="مثال: العينة المتأخرة هنا بتعمل مشاكل... أو أي ملاحظة من شغلك فاكرها"></textarea><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit">＋ أضف النوتة</button><a class="btn btn-ghost" href="#myhub">كل نوتاتي ومفضلتي</a></div></form></div>`;
+}
+
+/* ================= قائمتي: المفضلة + النوتات ================= */
+function renderMyHub(){
+  document.title='قائمتي ونوتاتي | LabMaster';
+  const pr=currentProfile();
+  if(!pr){
+    $app.innerHTML=`<section class="section"><div class="container">
+      <div class="section-head"><h2>👤 قائمتي الخاصة</h2><p>ادخل بالإيميل مرة واحدة على الجهاز دا، وبعدها كل حاجاتك هتظهر لك تلقائيًا كل مرة تفتح الموقع بنفس الإيميل.</p></div>
+      <div class="grid grid-3" style="margin-bottom:18px">
+        <div class="card"><h3>⭐ قائمة مفضلة</h3><p>علّم على التحاليل المهمة بالنسبة لك بنجمة ☆ وهتتجمع في قائمة واحدة خاصة بيك.</p></div>
+        <div class="card"><h3>📝 نوتات على التحاليل</h3><p>اكتب ملاحظاتك على أي تحليل — هتظهر جوه صفحة التحليل نفسه كل مرة تفتحه.</p></div>
+        <div class="card"><h3>📝 نوتات عامة</h3><p>ونوتات عامة لأي حاجة تانية عايز تفتكرها، وتقدر تربط أي نوتة بتحليل من القائمة.</p></div>
+      </div>
+      <div class="block" style="text-align:center"><h2>لسه ما دخلتش</h2><p>دخول سريع بالإيميل — من غير باسورد ولا خطوات.</p><button class="btn" type="button" data-open-auth>دخول بالإيميل</button></div>
+    </div></section>`;
+    return;
+  }
+  const favs=(pr.favorites||[]).map(testById).filter(Boolean);
+  const notes=profileNotes();
+  const opts=(typeof TESTS_ALL!=='undefined'?TESTS_ALL:[]).map(x=>`<option value="${x.id}">${esc(x.ar)} (${esc(x.abbr)})</option>`).join('');
+  $app.innerHTML=`<section class="section"><div class="container">
+    <div class="section-head"><h2>👤 قائمتي الخاصة</h2><p>دي حاجاتك لوحدك يا ${esc(pr.name||'')} — المفضلة والنوتات المرتبطة بإيميلك على الجهاز دا.</p></div>
+    <div class="block profile-card">
+      <div class="avatar" aria-hidden="true">${esc((pr.name||pr.email||'?').trim().charAt(0).toUpperCase())}</div>
+      <div><strong>${esc(pr.name||pr.email)}</strong><div dir="ltr" style="text-align:right">${esc(pr.email)}</div><div class="note-date">عضوية من ${fmtDate(pr.createdAt)} · <span data-count-fav>${favs.length}</span> في المفضلة · <span data-count-notes>${notes.length}</span> نوتة</div></div>
+      <button class="btn btn-ghost" id="logoutBtn" type="button">تسجيل الخروج</button>
+    </div>
+    <div class="section-head" style="margin-top:6px"><h2 style="font-size:26px">⭐ تحاليلي المفضلة</h2></div>
+    ${favs.length?`<div class="grid grid-3">${favs.map(testCard).join('')}</div>`:`<div class="block empty"><p>لسه مفيش تحاليل مفضلة — دوس ☆ على أي تحليل وهييجي هنا.</p><p><a class="btn" href="#tests">تصفح كل التحاليل</a></p></div>`}
+    <div class="section-head" style="margin-top:26px"><h2 style="font-size:26px">📝 نوتاتي</h2><p>نوتة عامة أو مربوطة بتحليل معين — المربوطة هتظهر جوه صفحة التحليل نفسه.</p></div>
+    <form id="hubNoteForm" class="block note-form">
+      <label for="hubNoteText">نوتة جديدة</label>
+      <textarea id="hubNoteText" rows="3" placeholder="اكتب ملاحظتك... مثال: راجع شروط سحب الـPT قبل المناوبة الجاية"></textarea>
+      <label for="hubNoteTest" style="margin-top:10px">ربط بتحليل (اختياري)</label>
+      <select id="hubNoteTest"><option value="">بدون ربط — نوتة عامة</option>${opts}</select>
+      <div style="margin-top:10px"><button class="btn" type="submit">＋ أضف النوتة</button></div>
+    </form>
+    <div data-notes-list data-test="all">${notes.length?notes.map(n=>noteItemHTML(n,editingNoteId)).join(''):'<div class="block empty">لسه مفيش نوتات — اكتب أول نوتة من الفورم اللي فوق.</div>'}</div>
+  </div></section>`;
+  document.getElementById('logoutBtn').addEventListener('click',()=>{logout();router();});
+  document.getElementById('hubNoteForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const txt=document.getElementById('hubNoteText').value;
+    const sel=document.getElementById('hubNoteTest').value;
+    if(addNote(txt,sel||null)){document.getElementById('hubNoteText').value='';editingNoteId=null;refreshNotesLists();}
+  });
+}
 
 /* ================= PHLEBOTOMY ================= */
 const DRAW_STEPS=[
@@ -983,6 +1117,7 @@ function router(){
   else if(page==='abbreviations'){renderAbbreviations();setActiveNav('abbreviations');}
   else if(page==='videos'){renderVideos();setActiveNav('videos');}
   else if(page==='results'){renderResults();setActiveNav('results');}
+  else if(page==='myhub'){renderMyHub();setActiveNav('myhub');}
   else if(page==='sources'){renderSources();setActiveNav('');}
   else{renderHome();setActiveNav('home');}
   const _h=document.querySelector('#app h1, #app h2');
@@ -1003,12 +1138,36 @@ document.getElementById('navSearchForm')?.addEventListener('submit',e=>{
 });
 document.querySelectorAll('[data-close-video]').forEach(el=>el.addEventListener('click',closeVideoModal));
 document.querySelectorAll('[data-close-lightbox]').forEach(el=>el.addEventListener('click',closeLightbox));
+document.querySelectorAll('[data-close-auth]').forEach(el=>el.addEventListener('click',closeAuthModal));
+document.getElementById('authBtn')?.addEventListener('click',()=>{const b=document.getElementById('authBtn'); if(b.dataset.mode==='hub'){location.hash='#myhub';}else openAuthModal();});
+document.getElementById('authLogoutBtn')?.addEventListener('click',()=>{logout();closeAuthModal();router();});
+document.getElementById('authForm')?.addEventListener('submit',e=>{
+  e.preventDefault();
+  const em=document.getElementById('authEmail').value.trim();
+  const err=document.getElementById('authError');
+  if(!validEmail(em)){err.textContent='اكتب إيميل صحيح (مثال: name@mail.com)'; err.hidden=false; return;}
+  loginWithEmail(em,document.getElementById('authName').value.trim());
+  closeAuthModal(); router();
+});
+document.addEventListener('click',e=>{
+  const fav=e.target.closest('[data-fav]');
+  if(fav){e.preventDefault(); toggleBookmark(fav.dataset.fav); return;}
+  if(e.target.closest('[data-open-auth]')){openAuthModal(); return;}
+  const del=e.target.closest('[data-note-del]');
+  if(del){ if(confirm('حذف النوتة دي نهائيًا؟')){deleteNote(del.dataset.noteDel); editingNoteId=null; refreshNotesLists();} return;}
+  const ed=e.target.closest('[data-note-edit]');
+  if(ed){editingNoteId=ed.dataset.noteEdit; refreshNotesLists(); const box=document.querySelector('[data-note="'+editingNoteId+'"] textarea'); if(box){box.focus(); box.setSelectionRange(box.value.length,box.value.length);} return;}
+  const sv=e.target.closest('[data-note-save]');
+  if(sv){const id=sv.dataset.noteSave; const box=document.querySelector('[data-note="'+id+'"]'); const ta=box?box.querySelector('textarea'):null; if(ta) updateNoteText(id,ta.value); editingNoteId=null; refreshNotesLists(); return;}
+  if(e.target.closest('[data-note-cancel]')){editingNoteId=null; refreshNotesLists();}
+});
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){closeVideoModal();closeLightbox();}
+  if(e.key==='Escape'){closeVideoModal();closeLightbox();closeAuthModal();}
   if(e.key==='Tab'&&document.getElementById('videoModal')?.classList.contains('open')){
     const f=[document.querySelector('.video-close'),document.getElementById('videoModalFallback'),document.querySelector('#videoModalWrap iframe'),document.querySelector('#videoModalWrap video')].filter(Boolean);
     if(f.length){const first=f[0],last=f[f.length-1]; if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();} else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
   }
 });
 window.addEventListener('hashchange',router);
+updateAuthUI();
 router();

@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Cairo:wght@600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261227h">
+<link rel="stylesheet" href="assets/css/style.css?v=20261227i">
 <meta name="author" content="Ahmed Nagah">
 <link rel="icon" type="image/webp" href="assets/images/logo-mark.webp">
 </head>
@@ -42,7 +42,9 @@
       <a href="#abbreviations" data-nav="abbreviations">الاختصارات</a>
       <a href="#videos" data-nav="videos">الفيديوهات</a>
       <a href="#results" data-nav="results">قراءة النتائج</a>
+      <a href="#myhub" data-nav="myhub">قائمتي</a>
     </nav>
+    <button class="btn auth-btn" id="authBtn" type="button" data-mode="login">دخول بالإيميل</button>
     <form class="search-wrap head-search" id="headSearchForm">
       <input id="headQ" type="search" placeholder="🔍 ابحث… C · CB · CBC" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" data-gramm="false" aria-label="بحث شامل في التحاليل">
       <div class="search-suggest" id="headSuggest"></div>
@@ -105,6 +107,25 @@
   </figure>
 </div>
 
+
+<!-- نافذة الدخول بالإيميل -->
+<div id="authModal" class="auth-modal" aria-hidden="true" role="dialog" aria-label="الدخول بالإيميل">
+  <div class="auth-backdrop" data-close-auth></div>
+  <form class="auth-box" id="authForm">
+    <button type="button" class="video-close" data-close-auth aria-label="إغلاق">✕</button>
+    <h2>👤 ملفي في LabMaster</h2>
+    <p>ادخل إيميلك مرة واحدة على الجهاز دا، وبعدها نوتاتك ومفضلتك هيظهروا لك تلقائيًا كل مرة تفتح الموقع بنفس الإيميل.</p>
+    <label for="authName">الاسم (اختياري)</label>
+    <input id="authName" type="text" placeholder="اسمك" autocomplete="name">
+    <label for="authEmail">الإيميل</label>
+    <input id="authEmail" type="email" dir="ltr" placeholder="name@mail.com" autocomplete="email" required>
+    <p class="auth-error" id="authError" hidden></p>
+    <button class="btn" type="submit" style="width:100%;margin-top:16px">دخول / إنشاء ملفي</button>
+    <p class="auth-note">من غير باسورد: ملفك (المفضلة + النوتات) بيتحفظ على متصفح هذا الجهاز مربوطًا بإيميلك، فافتح بنفس الإيميل على نفس الجهاز هتلاقي حاجاتك. النوتات خاصة بيك ومش بتظهر لأي مستخدم تاني على نفس الجهاز.</p>
+    <button type="button" class="btn btn-ghost" id="authLogoutBtn" hidden style="width:100%;margin-top:8px">تسجيل الخروج من الحساب الحالي</button>
+  </form>
+</div>
+
 <!-- شريط التواصل الجانبي — بنفس طريقة موقع تربة (Turba) -->
 <nav class="social-rail" aria-label="تواصل مع Ahmed Nagah">
   <a class="social-logo sl-mail" href="mailto:ahmednagahbadr@gmail.com" aria-label="البريد الإلكتروني: ahmednagahbadr@gmail.com" title="ahmednagahbadr@gmail.com">
@@ -115,12 +136,12 @@
   <a class="social-logo sl-wa" href="https://wa.me/201280888527" target="_blank" rel="noopener" aria-label="واتساب — Ahmed Nagah" title="واتساب">✆</a>
 </nav>
 
-<script defer src="assets/js/data.min.js?v=20261227h"></script>
-<script defer src="assets/js/steps.js?v=20261227h"></script>
-<script defer src="assets/js/ranges.js?v=20261227h"></script>
-<script defer src="assets/js/patterns.js?v=20261227h"></script>
-<script defer src="assets/js/report.js?v=20261227h"></script>
-<script defer src="assets/js/report-templates.js?v=20261227h"></script>
-<script defer src="assets/js/app.js?v=20261227h"></script>
+<script defer src="assets/js/data.min.js?v=20261227i"></script>
+<script defer src="assets/js/steps.js?v=20261227i"></script>
+<script defer src="assets/js/ranges.js?v=20261227i"></script>
+<script defer src="assets/js/patterns.js?v=20261227i"></script>
+<script defer src="assets/js/report.js?v=20261227i"></script>
+<script defer src="assets/js/report-templates.js?v=20261227i"></script>
+<script defer src="assets/js/app.js?v=20261227i"></script>
 </body>
 </html>
