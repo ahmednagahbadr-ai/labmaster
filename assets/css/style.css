@@ -423,3 +423,15 @@ table.tbl tr:nth-child(even) td{background:#f4f9fa}
 .analysis-item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 .sync-card input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-top:6px;background:#fff;color:inherit}
 .sync-card label{display:block;font-weight:800}
+
+/* ===== المجتمع والشات ===== */
+.chat-box{max-height:520px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px 2px;margin:12px 0}
+.chat-msg{display:flex;gap:10px;background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.chat-msg.chat-reply{margin-inline-start:44px;background:#fff}
+.avatar-sm{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--teal),#0b3d66);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;flex-shrink:0;font-size:18px}
+.avatar-sm.anon{background:#8a97a5}
+.chat-body{flex:1;min-width:0}
+.chat-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.chat-text{line-height:1.9;margin:6px 0 0;overflow-wrap:anywhere}
+.comm-tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.comm-tabs .btn.on{background:var(--teal);color:#fff;border-color:var(--teal)}
