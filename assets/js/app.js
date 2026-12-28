@@ -862,7 +862,7 @@ async function createPrivateCommunity(name){
   const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code=''; const arr=new Uint8Array(8); crypto.getRandomValues(arr); arr.forEach(b=>{code+=chars[b%chars.length];});
   const data={name:nm,ownerUid:_comm.uid,isPrivate:true,inviteCode:code,memberUids:[_comm.uid],messageIds:[],createdAt:new Date().toISOString()};
   const r=await fbRest('POST','communities?documentId='+cid,{fields:fbFieldsEnc(data)});
-  if(r.ok){data._id=cid; _comm.communities=[data,..._comm.communities]; renderCommunitiesList(); await addCommunityToMyProfile(cid);}
+  if(r.ok){data._id=cid; _comm.communities=[data,..._comm.communities]; renderCommunitiesList(); try{await fbRest('POST','inviteCodes?documentId='+code,{fields:fbFieldsEnc({communityId:cid,createdBy:_comm.uid,createdAt:new Date().toISOString()})});}catch(e){} await addCommunityToMyProfile(cid);}
 }
 function switchCommTab(which){
   const mainP=document.getElementById('commMainPanel'), privP=document.getElementById('commPrivatePanel');
@@ -931,18 +931,22 @@ async function handleJoinLink(param){
   try{
     const parts=String(param).split('.'); if(parts.length<2) return;
     const cid=parts[0], code=parts.slice(1).join('.');
-    const g=await fbRest('GET','communities/'+cid);
+    const g=await fbRest('GET','inviteCodes/'+code);
     if(!g.ok||!g.j||!g.j.fields){ if(msg)msg.textContent='لينك الدعوة غير صالح.'; return; }
-    const comm=fbDecodeDoc(g.j); comm._id=cid;
-    if((comm.memberUids||[]).includes(_comm.uid)){ if(msg)msg.textContent='انت عضو في المجتمع ده أصلًا.'; }
-    else if(comm.inviteCode!==code){ if(msg)msg.textContent='كود الدعوة غلط — اطلب اللينك من جديد من منشئ المجتمع.'; return; }
-    else {
-      const data=Object.assign({},comm); delete data._id; data.memberUids=[...(comm.memberUids||[]),_comm.uid];
-      const r=await fbRest('PATCH','communities/'+cid,{fields:fbFieldsEnc(data)});
-      if(!r.ok){ if(msg)msg.textContent='تعذّر الانضمام دلوقتي.'; return; }
-      comm.memberUids=data.memberUids; _comm.communities=[comm,..._comm.communities]; await addCommunityToMyProfile(cid);
-      if(msg)msg.textContent='✅ انضميت لمجتمع «'+comm.name+'»';
-    }
+    const inv=fbDecodeDoc(g.j);
+    if(!inv||inv.communityId!==cid){ if(msg)msg.textContent='لينك الدعوة غير صالح.'; return; }
+    const cfg=fbConfig(); if(!cfg) return;
+    const tok=await fbAccessToken(); if(!tok){ if(msg)msg.textContent='سجّل دخولك الأول وبعدين افتح اللينك تاني.'; return; }
+    const docName='projects/'+cfg.projectId+'/databases/(default)/documents/communities/'+cid;
+    const r=await fetch('https://firestore.googleapis.com/v1/projects/'+cfg.projectId+'/databases/(default)/documents:commit',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({writes:[{transform:{document:docName,fieldTransforms:[{fieldPath:'memberUids',appendMissingArrayElements:{values:[{stringValue:_comm.uid}]}}]}}]})});
+    if(!r.ok){ if(msg)msg.textContent='تعذّر الانضمام دلوقتي — جرّب تاني.'; return; }
+    const gc=await fbRest('GET','communities/'+cid);
+    if(!gc.ok||!gc.j||!gc.j.fields){ if(msg)msg.textContent='لينك الدعوة غير صالح.'; return; }
+    const comm=fbDecodeDoc(gc.j); comm._id=cid;
+    if(!comm.name||!(comm.memberUids||[]).includes(_comm.uid)){ if(msg)msg.textContent='تعذّر الانضمام دلوقتي.'; return; }
+    if(!_comm.communities.find(x=>x._id===cid)) _comm.communities=[comm,..._comm.communities];
+    await addCommunityToMyProfile(cid);
+    if(msg)msg.textContent='✅ انضميت لمجتمع «'+comm.name+'»';
     renderCommunitiesList();
     try{history.replaceState(null,'','#community');}catch(e){}
     openPrivateChat(cid);
