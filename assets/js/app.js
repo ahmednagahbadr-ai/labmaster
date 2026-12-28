@@ -739,7 +739,7 @@ async function sendCommunityVerifyLink(){
   if(!pr||!fbConfig()){setMsg('ادخل الأول بحسابك عشان نبعتلك لينك التأكيد.');return;}
   setMsg('جارٍ إرسال لينك التأكيد...');
   try{
-    const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:sendSignInLink?key='+fbConfig().apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:pr.email,continueUrl:location.origin+location.pathname+'#community',canHandleCodeInApp:true})});
+    const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key='+fbConfig().apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestType:'EMAIL_SIGNIN',email:pr.email,continueUrl:{url:location.origin+location.pathname+'#community',handleCodeInApp:true}})});
     const j=await r.json().catch(()=>({}));
     if(j&&!j.error) setMsg('اتبعتلّك لينك التأكيد على '+pr.email+' — افتحه من إيميلك وهتدخل المجتمع على طول.');
     else setMsg('تعذّر إرسال اللينك دلوقتي — جرّب تاني أو ادخل بجوجل مباشرة.');
