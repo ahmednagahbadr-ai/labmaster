@@ -677,7 +677,12 @@ function syncCardHTML(pr){
 }
 /* ===== المجتمع: عام للمسجلين + مجتمعات خاصة بالدعوة/المعرف ===== */
 let _comm={uid:null,profile:null,main:null,current:'main',replyTo:null,editing:null,communities:[],messages:[]};
+const OWNER_EMAIL='ahmednagahbadr@gmail.com';
+function isSiteOwner(){const pr=currentProfile();return !!(pr&&String(pr.email||'').trim().toLowerCase()===OWNER_EMAIL);}
+function isCommunityOwner(cid){if(!_comm.uid||!cid)return false;const c=cid==='main'?_comm.main:_comm.communities.find(x=>x._id===cid);return !!(c&&c.ownerUid===_comm.uid);}
+function fbTs(iso){return {__lmts:iso||new Date().toISOString()};}
 function fbValEnc(v){
+  if(v&&typeof v==='object'&&v.__lmts) return {timestampValue:v.__lmts};
   if(v===null||v===undefined) return {nullValue:'NULL_VALUE'};
   if(typeof v==='string') return {stringValue:v};
   if(typeof v==='boolean') return {booleanValue:v};
@@ -693,6 +698,7 @@ function fbUnwrapVal(v){
   if('doubleValue' in v) return v.doubleValue;
   if('booleanValue' in v) return v.booleanValue;
   if('nullValue' in v) return null;
+  if('timestampValue' in v) return v.timestampValue;
   if(v.arrayValue) return (v.arrayValue.values||[]).map(fbUnwrapVal);
   if(v.mapValue) return fbUnwrapVal(v.mapValue);
   if(v.fields){const o={}; Object.keys(v.fields).forEach(k=>{o[k]=fbUnwrapVal(v.fields[k])}); return o;}
@@ -707,6 +713,26 @@ async function fbRest(method,path,body){
   let res=await doFetch(tok);
   if(res.status===401){_fbToken=null; tok=await fbAccessToken(); if(tok) res=await doFetch(tok);}
   return res;
+}
+function fbDocName(path){const cfg=fbConfig(); return 'projects/'+cfg.projectId+'/databases/(default)/documents/'+path;}
+async function fbCommit(writes){
+  const cfg=fbConfig(); if(!cfg) return {ok:false,status:0,j:null};
+  const url='https://firestore.googleapis.com/v1/projects/'+cfg.projectId+'/databases/(default)/documents:commit';
+  const doFetch=async(tt)=>{const r=await fetch(url,{method:'POST',headers:{'Authorization':'Bearer '+tt,'Content-Type':'application/json'},body:JSON.stringify({writes:writes})}); const j=await r.json().catch(()=>({})); return {ok:r.ok,status:r.status,j:j};};
+  let tok=await fbAccessToken(); if(!tok) return {ok:false,status:401,j:null};
+  let res=await doFetch(tok);
+  if(res.status===401){_fbToken=null; tok=await fbAccessToken(); if(tok) res=await doFetch(tok);}
+  return res;
+}
+async function fbRunQueryAt(parentPath,sq){
+  const cfg=fbConfig(); if(!cfg) return {ok:false,status:0,docs:[]};
+  const url='https://firestore.googleapis.com/v1/projects/'+cfg.projectId+'/databases/(default)/documents'+(parentPath?'/'+parentPath:'')+':runQuery';
+  const doFetch=async(tt)=>{const r=await fetch(url,{method:'POST',headers:{'Authorization':'Bearer '+tt,'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:sq})}); const j=await r.json().catch(()=>[]); return {ok:r.ok,status:r.status,j:Array.isArray(j)?j:[]};};
+  let tok=await fbAccessToken(); if(!tok) return {ok:false,status:401,docs:[]};
+  let res=await doFetch(tok);
+  if(res.status===401){_fbToken=null; tok=await fbAccessToken(); if(tok) res=await doFetch(tok);}
+  const docs=res.j.filter(x=>x&&x.document).map(x=>{const d=x.document; const o=fbDecodeDoc(d); if(o) o._id=(d.name||'').split('/').pop(); return o;}).filter(Boolean);
+  return {ok:res.ok,status:res.status,docs:docs,j:res.j};
 }
 async function fbRunQuery(collectionId,where,limit){
   const cfg=fbConfig(); if(!cfg) return [];
@@ -788,6 +814,7 @@ function commMsgHTML(m,isReply){
   let actions='';
   if(!isReply) actions+=`<button class="btn-comm-act" type="button" data-reply="${m._id}">↩ رد</button>`;
   if(mine) actions+=`<button class="btn-comm-act" type="button" data-msg-edit="${m._id}">تعديل</button><button class="btn-comm-act danger" type="button" data-msg-del="${m._id}">حذف</button>`;
+  else if(isSiteOwner()||isCommunityOwner(m.communityId||_comm.current)) actions+=`<button class="btn-comm-act danger" type="button" data-msg-del="${m._id}" title="حذف الرسالة">حذف</button>`;
   const editBox=_comm.editing===m._id?`<div style="margin-top:10px"><textarea class="note-edit" id="editMsgText" rows="3">${esc(m.body)}</textarea><div class="note-actions"><button class="btn btn-small" type="button" data-msg-save="${m._id}">حفظ التعديل</button><button class="btn btn-ghost btn-small" type="button" data-msg-cancel>إلغاء</button></div></div>`:'';
   return `<div class="chat-msg ${isReply?'reply':''} ${mine?'mine':''}" data-mid="${m._id}"><div class="avatar-sm" aria-hidden="true">${esc(initial)}</div><div class="chat-body">${isReply?'<div class="chat-reply-label">↩ رد على رسالة</div>':''}<div class="chat-head"><strong class="chat-name${mine?' mine':''}">${esc(name)}</strong><span class="chat-time">${fmtDateTime(m.createdAt)}</span></div><p class="chat-text">${esc(m.body).replace(/\n/g,'<br>')}</p><div class="chat-actions">${actions}</div>${editBox}</div></div>`;
 }
