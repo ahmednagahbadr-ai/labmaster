@@ -1194,7 +1194,7 @@ async function loadAdminAll(){
   }
   _adminReports=reps;
   const banned=await fbRunQuery('communityUsers',fbWhereEq('banned',true),50);
-  const blocked=await fbRunQuery('communityUsers',{fieldFilter:{field:{fieldPath:'blockedUntil'},op:'GREATER_THAN',value:fbTs(new Date().toISOString())}},50);
+  const blocked=await fbRunQuery('communityUsers',{fieldFilter:{field:{fieldPath:'blockedUntil'},op:'GREATER_THAN',value:fbValEnc(fbTs(new Date().toISOString()))}},50);
   const byId={}; [...banned,...blocked].forEach(u=>{byId[u._id]=u;});
   _adminUsers=Object.values(byId);
   const words=(_modConfig&&_modConfig.words&&_modConfig.words.ar)?_modConfig.words:(window.LM_WORDS||{ar:[],latin:[],allow:[]});
