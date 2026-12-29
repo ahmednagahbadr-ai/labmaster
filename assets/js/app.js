@@ -724,6 +724,7 @@ async function fbCommit(writes){
   if(res.status===401){_fbToken=null; tok=await fbAccessToken(); if(tok) res=await doFetch(tok);}
   return res;
 }
+async function fbPatchMask(path,fieldsObj){return fbCommit([{update:{name:fbDocName(path),fields:fbFieldsEnc(fieldsObj)},updateMask:{fieldPaths:Object.keys(fieldsObj)}}]);}
 async function fbRunQueryAt(parentPath,sq){
   const cfg=fbConfig(); if(!cfg) return {ok:false,status:0,docs:[]};
   const url='https://firestore.googleapis.com/v1/projects/'+cfg.projectId+'/databases/(default)/documents'+(parentPath?'/'+parentPath:'')+':runQuery';
@@ -1154,7 +1155,7 @@ async function initCommunity(){
     const r=await fbRest('PATCH','publicProfiles/'+_comm.uid,{fields:fbFieldsEnc(data)});
     if(r.ok){
       _comm.profile=data;
-      if(_comm.mod){const mf={displayName:nm,updatedAt:fbTs(new Date().toISOString())};const mr=await fbRest('PATCH','communityUsers/'+_comm.uid+'?updateMask=displayName,updatedAt',{fields:fbFieldsEnc(mf)});if(mr.ok)_comm.mod.displayName=nm;}
+      if(_comm.mod){const mf={displayName:nm,updatedAt:fbTs(new Date().toISOString())};const mr=await fbPatchMask('communityUsers/'+_comm.uid,mf);if(mr.ok)_comm.mod.displayName=nm;}
       if(jmsg){jmsg.style.color='var(--green)';jmsg.textContent='اتحفظ اسمك في المجتمع ✓';}
     }else if(jmsg){jmsg.style.color='#b42318';jmsg.textContent='تعذّر حفظ الاسم دلوقتي — جرّب تاني.';}
   });
@@ -1227,7 +1228,7 @@ async function loadAdminAll(){
     const split=id=>{const t=document.getElementById(id);return t?t.value.split('\n').map(s=>s.trim()).filter(Boolean):[];};
     const words2={ar:split('adminWordsAr'),latin:split('adminWordsLatin'),allow:split('adminWordsAllow')};
     const fields={words:words2,updatedAt:fbTs(new Date().toISOString()),version:2};
-    const r=await fbRest('PATCH','config/moderation?updateMask=words,updatedAt,version',{fields:fbFieldsEnc(fields)});
+    const r=await fbPatchMask('config/moderation',fields);
     const m=document.getElementById('adminWordsMsg');
     if(r.ok){_filterPrep=null;await loadModConfig();if(m)m.textContent='اتحفظت القائمة ✓ وهتتطبق على الرسائل الجديدة فورًا.';}
     else if(m)m.textContent='تعذّر الحفظ دلوقتي — جرّب تاني.';
@@ -1245,7 +1246,7 @@ async function adminCloseReport(rep,deleteMsg){
   if(!rep)return;
   if(deleteMsg){try{await fbRest('DELETE','communities/'+rep.cid+'/messages/'+rep.messageId);}catch(e){}}
   const fields={status:'closed',resolvedAt:fbTs(new Date().toISOString()),resolvedBy:_comm.uid};
-  await fbRest('PATCH','reports/'+rep._id+'?updateMask=status,resolvedAt,resolvedBy',{fields:fbFieldsEnc(fields)});
+  await fbPatchMask('reports/'+rep._id,fields);
   await loadAdminAll();
 }
 async function adminBanUser(uid){
@@ -1253,13 +1254,13 @@ async function adminBanUser(uid){
   if(!g.ok||!g.j||!g.j.fields)return;
   const mod=fbDecodeDoc(g.j); const nowIso=new Date().toISOString();
   const fields={banned:true,bannedAt:fbTs(nowIso),banReason:'admin',blockedUntil:null,updatedAt:fbTs(nowIso),strikes:(mod.strikes||0)};
-  await fbRest('PATCH','communityUsers/'+uid+'?updateMask=banned,bannedAt,banReason,blockedUntil,updatedAt,strikes',{fields:fbFieldsEnc(fields)});
+  await fbPatchMask('communityUsers/'+uid,fields);
   const email=String(mod.email||'').toLowerCase();
   if(email){await fbRest('POST','bans?documentId='+encodeURIComponent(email),{fields:fbFieldsEnc({email:email,uid:uid,offenseCount:mod.strikes||0,firstBannedAt:fbTs(nowIso),reason:'admin'})});}
 }
 async function adminUnblock(uid){
   const fields={banned:false,bannedAt:null,banReason:'',blockedUntil:null,strikes:0,updatedAt:fbTs(new Date().toISOString())};
-  await fbRest('PATCH','communityUsers/'+uid+'?updateMask=banned,bannedAt,banReason,blockedUntil,strikes,updatedAt',{fields:fbFieldsEnc(fields)});
+  await fbPatchMask('communityUsers/'+uid,fields);
 }
 async function adminUnbanEmail(email){
   const em=String(email||'').toLowerCase(); if(!em)return;
@@ -2024,7 +2025,7 @@ document.addEventListener('click',async e=>{
   const cmdel=e.target.closest('[data-msg-del]'); if(cmdel){ if(confirm('حذف الرسالة دي؟')){await fbRest('DELETE','communities/'+_comm.current+'/messages/'+cmdel.dataset.msgDel); await loadCommunityMessages(_comm.current,{full:true});} return;}
   const crepMsg=e.target.closest('[data-msg-report]'); if(crepMsg){reportMessage(crepMsg.dataset.msgReport); return;}
   const cmed=e.target.closest('[data-msg-edit]'); if(cmed){_comm.editing=cmed.dataset.msgEdit; await loadCommunityMessages(_comm.current); const tt=document.getElementById('editMsgText'); if(tt){tt.focus(); tt.setSelectionRange(tt.value.length,tt.value.length);} return;}
-  const cmsv=e.target.closest('[data-msg-save]'); if(cmsv){const id=cmsv.dataset.msgSave; const tt=document.getElementById('editMsgText'); const cur=_comm.messages.find(m=>m._id===id); if(tt&&cur&&(tt.value.trim())){const nt=tt.value.trim(); if(nt.length>1000){commError('الرسالة طويلة — الحد 1000 حرف.');return;} if(window.LMFilter&&LMFilter.hit(nt,_filterPrepared())){commError('الرسالة فيها لفظ غير مسموح في المجتمع. عدّلها وجرّب تاني.');return;} const data=Object.assign({},cur); delete data._id; data.body=nt; data.updatedAt=new Date().toISOString(); const rr=await fbRest('PATCH','communities/'+_comm.current+'/messages/'+id+'?updateMask=body,updatedAt',{fields:fbFieldsEnc({body:nt,updatedAt:data.updatedAt})}); if(!rr.ok){commError('تعذّر حفظ التعديل دلوقتي — جرّب تاني.');return;}} _comm.editing=null; await loadCommunityMessages(_comm.current,{full:true}); return;}
+  const cmsv=e.target.closest('[data-msg-save]'); if(cmsv){const id=cmsv.dataset.msgSave; const tt=document.getElementById('editMsgText'); const cur=_comm.messages.find(m=>m._id===id); if(tt&&cur&&(tt.value.trim())){const nt=tt.value.trim(); if(nt.length>1000){commError('الرسالة طويلة — الحد 1000 حرف.');return;} if(window.LMFilter&&LMFilter.hit(nt,_filterPrepared())){commError('الرسالة فيها لفظ غير مسموح في المجتمع. عدّلها وجرّب تاني.');return;} const data=Object.assign({},cur); delete data._id; data.body=nt; data.updatedAt=new Date().toISOString(); const rr=await fbPatchMask('communities/'+_comm.current+'/messages/'+id,{body:nt,updatedAt:data.updatedAt}); if(!rr.ok){commError('تعذّر حفظ التعديل دلوقتي — جرّب تاني.');return;}} _comm.editing=null; await loadCommunityMessages(_comm.current,{full:true}); return;}
   if(e.target.closest('[data-msg-cancel]')){_comm.editing=null; loadCommunityMessages(_comm.current); return;}
   if(e.target.closest('[data-refresh-comm]')){loadCommunityMessages(_comm.current,{full:true}); return;}
   const copen=e.target.closest('[data-comm-open]'); if(copen){openPrivateChat(copen.dataset.commOpen); return;}
