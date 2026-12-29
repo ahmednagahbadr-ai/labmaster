@@ -507,6 +507,14 @@ table.tbl tr:nth-child(even) td{background:#f4f9fa}
 .comm-private-title{font-size:20px;font-weight:900;color:var(--comm-accent);margin:0 0 6px}
 .comm-subtitle2{color:var(--comm-muted);font-size:13px;margin-bottom:14px}
 .comm-back{margin-bottom:10px}
+.comm-char-count{text-align:end;color:#8696a0;font-size:11.5px;margin-top:4px}
+.comm-blocked{background:#fff7e8;border:1px solid #f2d8a9}
+.comm-blocked h2{color:#8a5a00}
+.comm-blocked-time{font-weight:800}
+.chat-removed{color:#8696a0;font-style:italic}
+.admin-row{margin-bottom:10px}
+.admin-words{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:inherit;font:inherit;font-size:13.5px;line-height:1.7;margin:6px 0 12px;resize:vertical}
+.community-form-card label{display:block;margin-top:4px}
 @keyframes commFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 @media (max-width:600px){
   .community-app{padding:16px 12px}

@@ -755,8 +755,6 @@ async function ensureCommunityAuth(){
   let tok=(_fbToken&&_fbToken.idToken)?_fbToken.idToken:await fbAccessToken();
   if(!tok&&syncPinCached()){const a=await fbSignIn(pr.email,syncPinCached(),false); if(a.ok) tok=_fbToken.idToken;}
   if(!tok) return {ok:false,msg:'relogin'};
-  const pr2=currentProfile();
-  if(!(pr2.authProvider==='google'||pr2.communityVerified===true)) return {ok:false,msg:'need-gmail'};
   return {ok:true,uid:pr._fbUid};
 }
 async function sendCommunityVerifyLink(){
@@ -807,6 +805,29 @@ async function ensureMainCommunity(uid){
   const g2=await fbRest('GET','communities/main');
   return (g2.ok&&g2.j&&g2.j.fields)?fbDecodeDoc(g2.j):data;
 }
+/* ===== الإشراف على المجتمع (Spark: القواعد + العميل — مفيش Cloud Functions) ===== */
+const MOD_MAX=1000;
+const _seen={};
+let _modConfig=null,_filterPrep=null,_adminReports=[],_adminUsers=[];
+function commSince(cid){if(cid==='main')return (_comm.profile&&_comm.profile.createdAt)||'';return ((_comm.profile&&_comm.profile.communityJoinedAt&&_comm.profile.communityJoinedAt[cid])||(_comm.profile&&_comm.profile.createdAt)||'');}
+function _filterPrepared(){if(_filterPrep)return _filterPrep;const w=(_modConfig&&_modConfig.words&&_modConfig.words.ar&&_modConfig.words.ar.length)?_modConfig.words:(window.LM_WORDS||{ar:[],latin:[],allow:[]});_filterPrep=window.LMFilter?LMFilter.prepare(w):{ar:[],latin:[],allow:[]};return _filterPrep;}
+async function loadModConfig(){try{const g=await fbRest('GET','config/moderation');if(g.ok&&g.j&&g.j.fields)_modConfig=fbDecodeDoc(g.j);}catch(e){}_filterPrep=null;return _modConfig;}
+function fmtRemaining(ms){if(ms<=0)return'';var m=Math.floor(ms/60000);if(m<1)return'أقل من دقيقة';var d=Math.floor(m/1440),h=Math.floor((m%1440)/60),mm=m%60;var parts=[];if(d)parts.push(d===1?'يوم':(d===2?'يومين':d+' أيام'));if(h)parts.push(h===1?'ساعة':(h===2?'ساعتين':h+' ساعات'));if(!d&&mm)parts.push(mm===1?'دقيقة':(mm===2?'دقيقتين':mm+' دقائق'));return parts.join(' و');}
+function commError(msg){const el=document.getElementById(_comm.current==='main'?'replyLabelMain':'replyLabelPriv');if(el)el.textContent=msg;}
+function disableComposers(dis){['commTextMain','commTextPriv'].forEach(id=>{const t=document.getElementById(id);if(t)t.disabled=dis;});document.querySelectorAll('#communityApp .btn-send-comm').forEach(b=>{b.disabled=dis;});}
+function showBlockBanner(untilIso){const box=document.getElementById('commModBanner');if(!box)return;const ms=untilIso?Math.max(0,new Date(untilIso).getTime()-Date.now()):0;box.innerHTML=`<div class="comm-card comm-blocked" role="status"><h2>تم إيقاف النشر عن حسابك مؤقتًا</h2><p>استخدمت لفظًا غير مسموح في المجتمع. تقدر تقرا الرسائل عادي، لكن مش هتقدر تنشر أو ترد لحد ما المدة تخلص.</p><p class="comm-blocked-time">فاضل على رجوع النشر: <strong>${esc(fmtRemaining(ms))}</strong></p><p class="comm-note">لو ده حصل بالغلط، ابعت على <span dir="ltr">ahmednagahbadr@gmail.com</span> واكتب كود حسابك <span dir="ltr">${esc((_comm.profile&&_comm.profile.shortId)||'')}</span> وتاريخ الإيقاف.</p></div>`;disableComposers(true);}
+function renderBannedGate(){const el=document.getElementById('communityApp');if(el)el.innerHTML=`<div class="block" style="text-align:center"><h2>حسابك محظور من المجتمع</h2><p>الحساب ده اتقفل نهائيًا من قسم المجتمع بسبب تكرار استخدام ألفاظ غير مسموحة. باقي الموقع — التحاليل والمحلل — شغال عادي.</p><p class="comm-note">لو ده حصل بالغلط، ابعت على <span dir="ltr">ahmednagahbadr@gmail.com</span> واكتب كود حسابك <span dir="ltr">${esc((_comm.profile&&_comm.profile.shortId)||'')}</span> وتاريخ الحظر.</p></div>`;}
+function genToken(n){const ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789abcdefghjkmnpqrstuvwxyz';const a=new Uint8Array(n||32);crypto.getRandomValues(a);let s='';a.forEach(b=>{s+=ch[b%ch.length];});return s;}
+async function ensureShortId(uid,sid){if(!sid)return;try{const g=await fbRest('GET','shortIds/'+sid);if(g.ok&&g.j&&g.j.fields)return;await fbRest('POST','shortIds?documentId='+sid,{fields:fbFieldsEnc({uid:uid})});}catch(e){}}
+async function ensureCommunityUser(){const g=await fbRest('GET','communityUsers/'+_comm.uid);if(g.ok&&g.j&&g.j.fields){_comm.mod=fbDecodeDoc(g.j);return _comm.mod;}const pr=currentProfile();const now=new Date().toISOString();const data={email:String((pr&&pr.email)||'').toLowerCase(),displayName:String((_comm.profile&&_comm.profile.displayName)||'عضو').slice(0,40),strikes:0,banned:false,bannedAt:null,banReason:'',blockedUntil:null,lastOffenseAt:null,lastOffenseKind:'',hourCount:0,dayCount:0,hourWindowStart:null,dayWindowStart:null,lastPostAt:null,createdAt:fbTs(now),updatedAt:fbTs(now)};const c=await fbRest('PATCH','communityUsers/'+_comm.uid,{fields:fbFieldsEnc(data)});_comm.mod=c.ok?Object.assign({},data,{createdAt:now,updatedAt:now}):null;return _comm.mod;}
+function tsTransform(paths){return {fieldTransforms:paths.map(p=>({fieldPath:p,setToServerValue:'REQUEST_TIME'}))};}
+async function applyStrike(wordHit,body,cid){const old=_comm.mod||{};const strikes=(old.strikes||0)+1;const permanent=strikes>=3;const days=strikes===1?3:7;const now=new Date();const nowIso=now.toISOString();const blockedIso=permanent?null:new Date(now.getTime()+days*86400000).toISOString();const fields={strikes:strikes,lastOffenseAt:fbTs(nowIso),lastOffenseKind:'word',updatedAt:fbTs(nowIso),banned:permanent,blockedUntil:permanent?null:fbTs(blockedIso),bannedAt:permanent?fbTs(nowIso):(old.bannedAt?fbTs(old.bannedAt):null),banReason:permanent?'repeat-profanity':(old.banReason||'')};const tr=['lastOffenseAt'];if(permanent)tr.push('bannedAt');const writes=[{update:{name:fbDocName('communityUsers/'+_comm.uid),fields:fbFieldsEnc(fields)},updateMask:{fieldPaths:Object.keys(fields)},transform:tsTransform(tr)}];const logId='lg'+now.getTime().toString(36)+Math.random().toString(36).slice(2,8);writes.push({update:{name:fbDocName('moderationLog/'+logId),fields:fbFieldsEnc({uid:_comm.uid,email:String((currentProfile()||{}).email||'').toLowerCase(),kind:'word',word:String(wordHit).slice(0,80),text:String(body).slice(0,1000),cid:cid,strike:strikes,action:permanent?'ban':'block',createdAt:fbTs(nowIso)})},transform:tsTransform(['createdAt'])});if(permanent){const em=String((currentProfile()||{}).email||'').toLowerCase();writes.push({update:{name:fbDocName('bans/'+em),fields:fbFieldsEnc({email:em,uid:_comm.uid,offenseCount:strikes,firstBannedAt:fbTs(nowIso),reason:'repeat-profanity'})},transform:tsTransform(['firstBannedAt'])});}const res=await fbCommit(writes);_comm.mod=Object.assign({},old,fields,{lastOffenseAt:nowIso,bannedAt:permanent?nowIso:(old.bannedAt||null),blockedUntil:blockedIso});if(permanent)renderBannedGate();else showBlockBanner(blockedIso);return res;}
+function computeRate(nowMs){const st=_comm.mod||{};const rateErr='استنى شوية قبل ما تنشر تاني — رسالة كل 20 ثانية، و10 في الساعة.';if(st.lastPostAt&&nowMs-new Date(st.lastPostAt).getTime()<20000)return{err:rateErr};const hActive=!!(st.hourWindowStart&&(nowMs-new Date(st.hourWindowStart).getTime()<3600000));const dActive=!!(st.dayWindowStart&&(nowMs-new Date(st.dayWindowStart).getTime()<86400000));const hc=hActive?(st.hourCount||0)+1:1;const dc=dActive?(st.dayCount||0)+1:1;if(hc>10||dc>30)return{err:rateErr};const nowIso=new Date(nowMs).toISOString();const fields={lastPostAt:fbTs(nowIso),hourCount:hc,dayCount:dc,hourWindowStart:fbTs(hActive?st.hourWindowStart:nowIso),dayWindowStart:fbTs(dActive?st.dayWindowStart:nowIso),updatedAt:fbTs(nowIso)};const tr=['lastPostAt'];if(!hActive)tr.push('hourWindowStart');if(!dActive)tr.push('dayWindowStart');return{fields:fields,transformPaths:tr};}
+function startCommPolling(){stopCommPolling();window.__chatTimer=setInterval(()=>{if(document.hidden)return;if(!location.hash.startsWith('#community'))return;loadCommunityMessages(_comm.current);},120000);}
+function stopCommPolling(){if(window.__chatTimer){clearInterval(window.__chatTimer);window.__chatTimer=null;}}
+let _visBound=false;function bindVisibilityOnce(){if(_visBound)return;_visBound=true;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash.startsWith('#community')&&_comm.uid)loadCommunityMessages(_comm.current,{full:true});});}
+async function setCommunityInviteToken(c){const token=genToken(32);const data=Object.assign({},c);delete data._id;data.inviteToken=token;const r=await fbRest('PATCH','communities/'+c._id,{fields:fbFieldsEnc(data)});if(!r.ok)return null;c.inviteToken=token;const now=new Date();const ir=await fbRest('POST','invites?documentId='+token,{fields:fbFieldsEnc({createdBy:_comm.uid,cid:c._id,communityName:String(c.name||'').slice(0,80),createdAt:fbTs(now.toISOString()),expiresAt:fbTs(new Date(now.getTime()+7*86400000).toISOString()),maxUses:20,uses:0,usedBy:[]})});return ir.ok?token:null;}
+async function reportMessage(mid){const msg=_comm.messages.find(m=>m._id===mid);if(!msg)return;if(!confirm('إرسال بلاغ عن الرسالة دي؟'))return;const choice=prompt('سبب البلاغ:\n1 لفظ غير لائق\n2 سبام\n3 مضايقة\n4 معلومة طبية خطرة','1');if(choice===null)return;const reasons={'1':'profanity','2':'spam','3':'harassment','4':'bad-medical-advice'};const reason=reasons[String(choice).trim()]||'other';const rid='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);const data={reporterUid:_comm.uid,status:'open',messageId:mid,cid:_comm.current,messageAuthorUid:msg.authorUid||'',reason:reason,note:'',createdAt:fbTs(new Date().toISOString())};const r=await fbRest('POST','reports?documentId='+rid,{fields:fbFieldsEnc(data)});commError(r.ok?'تم إرسال البلاغ — شكرًا.':'تعذّر إرسال البلاغ دلوقتي — جرّب تاني.');}
 function commMsgHTML(m,isReply){
   const mine=m.authorUid===_comm.uid;
   const name=(m.authorName||'عضو')+(mine?' (أنت)':'');
@@ -815,8 +836,9 @@ function commMsgHTML(m,isReply){
   if(!isReply) actions+=`<button class="btn-comm-act" type="button" data-reply="${m._id}">↩ رد</button>`;
   if(mine) actions+=`<button class="btn-comm-act" type="button" data-msg-edit="${m._id}">تعديل</button><button class="btn-comm-act danger" type="button" data-msg-del="${m._id}">حذف</button>`;
   else if(isSiteOwner()||isCommunityOwner(m.communityId||_comm.current)) actions+=`<button class="btn-comm-act danger" type="button" data-msg-del="${m._id}" title="حذف الرسالة">حذف</button>`;
-  const editBox=_comm.editing===m._id?`<div style="margin-top:10px"><textarea class="note-edit" id="editMsgText" rows="3">${esc(m.body)}</textarea><div class="note-actions"><button class="btn btn-small" type="button" data-msg-save="${m._id}">حفظ التعديل</button><button class="btn btn-ghost btn-small" type="button" data-msg-cancel>إلغاء</button></div></div>`:'';
-  return `<div class="chat-msg ${isReply?'reply':''} ${mine?'mine':''}" data-mid="${m._id}"><div class="avatar-sm" aria-hidden="true">${esc(initial)}</div><div class="chat-body">${isReply?'<div class="chat-reply-label">↩ رد على رسالة</div>':''}<div class="chat-head"><strong class="chat-name${mine?' mine':''}">${esc(name)}</strong><span class="chat-time">${fmtDateTime(m.createdAt)}</span></div><p class="chat-text">${esc(m.body).replace(/\n/g,'<br>')}</p><div class="chat-actions">${actions}</div>${editBox}</div></div>`;
+  if(!mine&&m.status!=='removed') actions+=`<button class="btn-comm-act" type="button" data-msg-report="${m._id}">⚠ بلّغ</button>`;
+  const editBox=_comm.editing===m._id?`<div style="margin-top:10px"><textarea class="note-edit" id="editMsgText" rows="3" maxlength="1000">${esc(m.body)}</textarea><div class="note-actions"><button class="btn btn-small" type="button" data-msg-save="${m._id}">حفظ التعديل</button><button class="btn btn-ghost btn-small" type="button" data-msg-cancel>إلغاء</button></div></div>`:'';
+  return `<div class="chat-msg ${isReply?'reply':''} ${mine?'mine':''}" data-mid="${m._id}"><div class="avatar-sm" aria-hidden="true">${esc(initial)}</div><div class="chat-body">${isReply?'<div class="chat-reply-label">↩ رد على رسالة</div>':''}<div class="chat-head"><strong class="chat-name${mine?' mine':''}">${esc(name)}</strong><span class="chat-time">${fmtDateTime(m.createdAt)}</span></div><p class="chat-text">${m.status==='removed'?'<span class="chat-removed">الرسالة دي اتشالت من الإشراف.</span>':esc(m.body).replace(/\n/g,'<br>')}</p><div class="chat-actions">${actions}</div>${editBox}</div></div>`;
 }
 function commListHTML(msgs){
   if(!msgs.length) return '<div class="block empty">لسه مفيش رسائل هنا — اكتب أول رسالة أو سؤال تحت.</div>';
@@ -828,20 +850,30 @@ function commListHTML(msgs){
   return out;
 }
 function commBoxFor(cid){ return document.getElementById(cid==='main'?'commMessagesMain':'commMessagesPriv'); }
-async function loadCommunityMessages(cid){
+async function loadCommunityMessages(cid,opts){
   const box=commBoxFor(cid); if(!box) return;
-  const g=await fbRest('GET','communities/'+cid);
-  if(!g.ok||!g.j||!g.j.fields){box.innerHTML='<div class="block empty">تعذّر تحميل رسائل المجتمع دلوقتي — جرّب التحديث.</div>';return;}
-  const comm=fbDecodeDoc(g.j); comm._id=cid;
-  if(cid==='main') _comm.main=comm; else {const ix=_comm.communities.findIndex(x=>x._id===cid); if(ix>=0)_comm.communities[ix]=comm;}
-  const ids=(comm.messageIds||[]).slice(-200);
-  const docs=await Promise.all(ids.map(mid=>fbRest('GET','communities/'+cid+'/messages/'+mid)));
-  let msgs=docs.map((d,ix2)=>({d:d,id:ids[ix2]})).filter(p=>p.d.ok&&p.d.j&&p.d.j.fields).map(p=>{const o=fbDecodeDoc(p.d.j); if(o)o._id=p.id; return o;}).filter(Boolean);
-  msgs.sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
-  const since=cid==='main'?((_comm.profile&&_comm.profile.createdAt)||''):((_comm.profile&&_comm.profile.communityJoinedAt&&_comm.profile.communityJoinedAt[cid])||(_comm.profile&&_comm.profile.createdAt)||'');
-  if(since) msgs=msgs.filter(m=>String(m.createdAt||'')>=String(since));
-  _comm.messages=msgs;
-  box.innerHTML=commListHTML(msgs);
+  const full=!!(opts&&opts.full)||_comm.loadedCid!==cid;
+  if(full){
+    const g=await fbRest('GET','communities/'+cid);
+    if(g.ok&&g.j&&g.j.fields){const comm=fbDecodeDoc(g.j); comm._id=cid; if(cid==='main')_comm.main=comm; else{const ix=_comm.communities.findIndex(x=>x._id===cid); if(ix>=0)_comm.communities[ix]=comm;}}
+  }
+  const since=commSince(cid);
+  const last=full?null:_seen[cid];
+  let lo=null;
+  if(last) lo={op:'GREATER_THAN',val:last};
+  else if(since) lo={op:'GREATER_THAN_OR_EQUAL',val:String(since)};
+  const sq={from:[{collectionId:'messages'}],orderBy:[{field:{fieldPath:'createdAt'},direction:'DESCENDING'}],limit:full||!last?20:30};
+  if(lo) sq.where={fieldFilter:{field:{fieldPath:'createdAt'},op:lo.op,value:{stringValue:lo.val}}};
+  const res=await fbRunQueryAt('communities/'+cid,sq);
+  if(full&&(!res.ok||!res.docs||!res.docs.length)&&!_comm.messages.length){box.innerHTML='<div class="block empty">تعذّر تحميل رسائل المجتمع دلوقتي — جرّب التحديث.</div>';return;}
+  let fresh=(res.docs||[]).filter(m=>m&&m._id);
+  fresh.reverse();
+  if(since) fresh=fresh.filter(m=>String(m.createdAt||'')>=String(since));
+  if(full||!last||_comm.loadedCid!==cid){_comm.messages=fresh;}
+  else{const have={}; _comm.messages.forEach(m=>{have[m._id]=1;}); fresh.forEach(m=>{if(!have[m._id])_comm.messages.push(m);});}
+  _comm.loadedCid=cid;
+  if(_comm.messages.length)_seen[cid]=_comm.messages[_comm.messages.length-1].createdAt||_seen[cid]||'';
+  box.innerHTML=commListHTML(_comm.messages);
   box.scrollTop=box.scrollHeight;
 }
 function updateReplyLabels(){
@@ -855,22 +887,50 @@ function updateReplyLabels(){
 async function postCommunityMessage(cid){
   const suffix=cid==='main'?'Main':'Priv';
   const ta=document.getElementById('commText'+suffix);
-  if(!ta) return;
+  if(!ta||ta.disabled) return;
   const text=ta.value.trim(); if(!text) return;
+  if(_comm.mod&&_comm.mod.banned){renderBannedGate();return;}
+  if(_comm.mod&&_comm.mod.blockedUntil&&new Date(_comm.mod.blockedUntil).getTime()>Date.now()){showBlockBanner(_comm.mod.blockedUntil);commError('تم إيقاف النشر عن حسابك مؤقتًا.');return;}
+  if(text.length>MOD_MAX){commError('الرسالة طويلة — الحد 1000 حرف.');return;}
+  if(window.LMFilter&&LMFilter.hit(text,_filterPrepared())){
+    commError('الرسالة فيها لفظ غير مسموح في المجتمع. عدّلها وجرّب تاني.');
+    await applyStrike(LMFilter.hit(text,_filterPrepared()),text,cid);
+    if(!(_comm.mod&&_comm.mod.banned)) commError('تم إيقاف النشر عن حسابك مؤقتًا.');
+    return;
+  }
+  if(!_comm.mod){await ensureCommunityUser();}
+  const rate=computeRate(Date.now());
+  if(rate.err){commError(rate.err);return;}
   const comm=cid==='main'?_comm.main:_comm.communities.find(c=>c._id===cid);
   const mid='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-  const data={communityId:cid,commPrivate:cid!=='main',memberUids:(comm&&comm.memberUids)||[_comm.uid],authorUid:_comm.uid,authorName:((_comm.profile&&_comm.profile.displayName)||'عضو'),anonymous:false,body:text,replyTo:_comm.replyTo||null,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
-  const r=await fbRest('POST','communities/'+cid+'/messages?documentId='+mid,{fields:fbFieldsEnc(data)});
-  if(r.ok){
-    ta.value=''; _comm.replyTo=null; updateReplyLabels();
-    try{const cg=await fbRest('GET','communities/'+cid); if(cg.ok&&cg.j&&cg.j.fields){const cd=fbDecodeDoc(cg.j); cd.messageIds=[...new Set([...(cd.messageIds||[]),mid])]; const cdata=Object.assign({},cd); delete cdata._id; await fbRest('PATCH','communities/'+cid,{fields:fbFieldsEnc(cdata)});}}catch(e){}
-    await loadCommunityMessages(cid);
-  }
-  else { const lbl=document.getElementById(cid==='main'?'replyLabelMain':'replyLabelPriv'); if(lbl) lbl.textContent='تعذّر النشر دلوقتي — جرّب تاني'; }
+  const nowIso=new Date().toISOString();
+  const data={communityId:cid,commPrivate:cid!=='main',memberUids:(comm&&comm.memberUids)||[_comm.uid],authorUid:_comm.uid,authorName:((_comm.profile&&_comm.profile.displayName)||'عضو'),anonymous:false,body:text,replyTo:_comm.replyTo||null,status:'visible',reportCount:0,createdAt:nowIso,updatedAt:nowIso};
+  const btn=ta.form?ta.form.querySelector('button[type=submit]'):null;
+  if(btn)btn.disabled=true;
+  try{
+    const writes=[
+      {update:{name:fbDocName('communities/'+cid+'/messages/'+mid),fields:fbFieldsEnc(data)}},
+      {update:{name:fbDocName('communityUsers/'+_comm.uid),fields:fbFieldsEnc(rate.fields)},updateMask:{fieldPaths:Object.keys(rate.fields)},transform:tsTransform(rate.transformPaths)}
+    ];
+    const res=await fbCommit(writes);
+    if(res.ok){
+      _comm.mod=Object.assign({},_comm.mod||{},{lastPostAt:nowIso,hourCount:rate.fields.hourCount,dayCount:rate.fields.dayCount,hourWindowStart:rate.fields.hourWindowStart.__lmts,dayWindowStart:rate.fields.dayWindowStart.__lmts,updatedAt:nowIso});
+      ta.value=''; _comm.replyTo=null; updateReplyLabels(); updateCharCounts();
+      await loadCommunityMessages(cid,{full:true});
+    }else{
+      commError('تعذّر النشر دلوقتي — جرّب تاني.');
+    }
+  }finally{ if(btn)btn.disabled=false; }
+}
+function updateCharCounts(){
+  [['commTextMain','commCountMain'],['commTextPriv','commCountPriv']].forEach(pair=>{
+    const t=document.getElementById(pair[0]),c=document.getElementById(pair[1]);
+    if(c&&t)c.textContent=t.value.length+'/1000';
+  });
 }
 function commCardHTML(c){
   const owner=c.ownerUid===_comm.uid;
-  return `<div class="block comm-card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><strong>${esc(c.name)}</strong><div class="note-date">${(c.memberUids||[]).length} عضو${owner?' · أنت المنشئ':''}</div></div><div class="note-actions" style="margin-top:0"><button class="btn btn-small" type="button" data-comm-open="${c._id}">فتح الشات</button><button class="btn btn-ghost btn-small" type="button" data-copy-invite="${c._id}">نسخ لينك الدعوة</button>${owner?`<button class="btn btn-ghost btn-small danger" type="button" data-comm-del="${c._id}">حذف المجتمع</button>`:''}</div></div>${owner?`<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><input id="addInput-${c._id}" type="text" placeholder="ID عضو (LM-XXXXXX) أو اسمه للبحث" aria-label="بحث عن عضو" style="flex:1;min-width:210px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit"><button class="btn btn-ghost btn-small" type="button" data-add-search="${c._id}">بحث وإضافة</button></div><div id="addResults-${c._id}"></div>`:''}</div>`;
+  return `<div class="block comm-card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><strong>${esc(c.name)}</strong><div class="note-date">${(c.memberUids||[]).length} عضو${owner?' · أنت المنشئ':''}</div></div><div class="note-actions" style="margin-top:0"><button class="btn btn-small" type="button" data-comm-open="${c._id}">فتح الشات</button><button class="btn btn-ghost btn-small" type="button" data-copy-invite="${c._id}">نسخ لينك الدعوة</button>${owner?`<button class="btn btn-ghost btn-small" type="button" data-regen-invite="${c._id}">لينك دعوة جديد</button><button class="btn btn-ghost btn-small danger" type="button" data-comm-del="${c._id}">حذف المجتمع</button>`:''}</div></div>${owner?`<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><input id="addInput-${c._id}" type="text" placeholder="ID العضو بالصيغة LM-XXXXXX" dir="ltr" aria-label="ID العضو" style="flex:1;min-width:210px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit"><button class="btn btn-ghost btn-small" type="button" data-add-search="${c._id}">إضافة بالـID</button></div><div id="addResults-${c._id}"></div>`:''}</div>`;
 }
 function renderCommunitiesList(){
   const box=document.getElementById('myCommunitiesList'); if(!box) return;
@@ -889,11 +949,18 @@ async function addCommunityToMyProfile(cid,joinedAtIso){
 }
 async function createPrivateCommunity(name){
   const nm=String(name||'').trim(); if(!nm) return;
+  const jmsg=document.getElementById('commJoinMsg');
+  if(nm.length<2||nm.length>40){if(jmsg)jmsg.textContent='اسم المجتمع من حرفين لـ40 حرف.';return;}
+  if(window.LMFilter&&LMFilter.hit(nm,_filterPrepared())){if(jmsg)jmsg.textContent='الاسم فيه لفظ غير مسموح — اختار اسم تاني.';return;}
+  if(_comm.mod&&_comm.mod.banned){renderBannedGate();return;}
   const cid='c'+Date.now().toString(36)+Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('');
-  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code=''; const arr=new Uint8Array(8); crypto.getRandomValues(arr); arr.forEach(b=>{code+=chars[b%chars.length];});
-  const data={name:nm,ownerUid:_comm.uid,isPrivate:true,inviteCode:code,memberUids:[_comm.uid],messageIds:[],createdAt:new Date().toISOString()};
+  const data={name:nm,ownerUid:_comm.uid,isPrivate:true,memberUids:[_comm.uid],createdAt:new Date().toISOString()};
   const r=await fbRest('POST','communities?documentId='+cid,{fields:fbFieldsEnc(data)});
-  if(r.ok){data._id=cid; _comm.communities=[data,..._comm.communities]; renderCommunitiesList(); try{await fbRest('POST','inviteCodes?documentId='+code,{fields:fbFieldsEnc({communityId:cid,createdBy:_comm.uid,createdAt:new Date().toISOString()})});}catch(e){} await addCommunityToMyProfile(cid,data.createdAt);}
+  if(!r.ok){if(jmsg)jmsg.textContent='تعذّر إنشاء المجتمع دلوقتي — جرّب تاني.';return;}
+  data._id=cid; _comm.communities=[data,..._comm.communities];
+  await setCommunityInviteToken(data);
+  await addCommunityToMyProfile(cid,data.createdAt);
+  renderCommunitiesList();
 }
 function switchCommTab(which){
   const mainP=document.getElementById('commMainPanel'), privP=document.getElementById('commPrivatePanel');
@@ -926,8 +993,8 @@ async function addMemberToCommunity(targetUid,cid){
 async function deleteCommunity(cid){
   const c=_comm.communities.find(x=>x._id===cid); if(!c) return;
   try{
-    const msgs=await fbRunQuery('messages',fbWhereContains('memberUids',_comm.uid),300);
-    for(const m of msgs.filter(x=>x.communityId===cid)){ await fbRest('DELETE','communities/'+cid+'/messages/'+m._id); }
+    const res=await fbRunQueryAt('communities/'+cid,{from:[{collectionId:'messages'}],limit:300});
+    for(const m of (res.docs||[])){ await fbRest('DELETE','communities/'+cid+'/messages/'+m._id); }
   }catch(e){}
   await fbRest('DELETE','communities/'+cid);
   _comm.communities=_comm.communities.filter(x=>x._id!==cid);
@@ -939,13 +1006,16 @@ async function deleteCommunity(cid){
 async function searchMembers(cid){
   const inp=document.getElementById('addInput-'+cid); const box=document.getElementById('addResults-'+cid);
   if(!inp||!box) return;
-  const q=inp.value.trim(); if(!q){box.innerHTML='';return;}
-  let results=[];
-  if(/^LM-/i.test(q)){ results=await fbRunQuery('publicProfiles',fbWhereEq('shortId',q.toUpperCase()),10); }
-  else { results=await fbRunQuery('publicProfiles',fbWhereRange('displayName',q,q+'\ufffd'),10); }
+  const q=inp.value.trim().toUpperCase(); if(!q){box.innerHTML='';return;}
+  if(!/^LM-[A-Z0-9]{6}$/.test(q)){box.innerHTML='<p class="note-empty" style="margin-top:8px">اكتب الـID الكامل بالصيغة <span dir="ltr">LM-XXXXXX</span> — البحث بالاسم اتقفل لحماية خصوصية الأعضاء.</p>';return;}
+  const lk=await fbRest('GET','shortIds/'+q);
+  if(!lk.ok||!lk.j||!lk.j.fields){box.innerHTML='<p class="note-empty" style="margin-top:8px">مفيش عضو بالـID ده — تأكد من الصيغة <span dir="ltr">LM-XXXXXX</span>.</p>';return;}
+  const uid=fbDecodeDoc(lk.j).uid;
   const c=_comm.communities.find(x=>x._id===cid);
-  results=results.filter(p=>p._id!==_comm.uid&&!(c&&(c.memberUids||[]).includes(p._id)));
-  box.innerHTML=results.length?results.map(p=>`<div class="note-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px"><div><strong>${esc(p.displayName||'عضو')}</strong> <span class="chip chip-general" dir="ltr">${esc(p.shortId||'')}</span></div><button class="btn btn-small" type="button" data-add-member="${p._id}" data-cid="${cid}">إضافة للمجتمع</button></div>`).join(''):'<p class="note-empty" style="margin-top:8px">مفيش حد مطابق — جرّب الـID الكامل (LM-XXXXXX) أو الاسم كما هو مكتوب في ملفه.</p>';
+  if(uid===_comm.uid||(c&&(c.memberUids||[]).includes(uid))){box.innerHTML='<p class="note-empty" style="margin-top:8px">العضو ده موجود أصلًا في المجتمع.</p>';return;}
+  const gp=await fbRest('GET','publicProfiles/'+uid);
+  const prof=(gp.ok&&gp.j&&gp.j.fields)?fbDecodeDoc(gp.j):{};
+  box.innerHTML=`<div class="note-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px"><div><strong>${esc(prof.displayName||'عضو')}</strong> <span class="chip chip-general" dir="ltr">${esc(prof.shortId||q)}</span></div><button class="btn btn-small" type="button" data-add-member="${uid}" data-cid="${cid}">إضافة للمجتمع</button></div>`;
 }
 async function copyTextToClipboard(txt,btn){
   try{await navigator.clipboard.writeText(txt);}catch(e){const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(_){} ta.remove();}
@@ -953,24 +1023,33 @@ async function copyTextToClipboard(txt,btn){
 }
 async function handleJoinLink(param){
   const msg=document.getElementById('commJoinMsg');
+  const fail=t=>{if(msg)msg.textContent=t;};
+  const EXPIRED='انتهت صلاحية لينك الدعوة — اطلب من صاحب المجتمع لينك جديد.';
   try{
-    const parts=String(param).split('.'); if(parts.length<2) return;
-    const cid=parts[0], code=parts.slice(1).join('.');
+    const token=String(param||'').trim();
+    if(!token||token.includes('.')){fail(EXPIRED);return;}
+    const gi=await fbRest('GET','invites/'+token);
+    if(!gi.ok||!gi.j||!gi.j.fields){fail(EXPIRED);return;}
+    const inv=fbDecodeDoc(gi.j); const cid=inv.cid;
     const gc=await fbRest('GET','communities/'+cid);
-    if(!gc.ok||!gc.j||!gc.j.fields){ if(msg)msg.textContent='لينك الدعوة غير صالح.'; return; }
-    const comm=fbDecodeDoc(gc.j);
-    if(!comm||!comm.name||comm.inviteCode!==code){ if(msg)msg.textContent='لينك الدعوة غير صالح.'; return; }
-    comm._id=cid;
-    if(!(comm.memberUids||[]).includes(_comm.uid)){
-      const data=Object.assign({},comm); delete data._id;
-      data.memberUids=[...(comm.memberUids||[]),_comm.uid];
-      const r=await fbRest('PATCH','communities/'+cid,{fields:fbFieldsEnc(data)});
-      if(!r.ok){ if(msg)msg.textContent='تعذّر الانضمام دلوقتي — جرّب تاني.'; return; }
-      comm.memberUids=data.memberUids;
+    if(!gc.ok||!gc.j||!gc.j.fields){fail(EXPIRED);return;}
+    const comm=fbDecodeDoc(gc.j); comm._id=cid;
+    const already=(comm.memberUids||[]).includes(_comm.uid);
+    const expired=!inv.expiresAt||new Date(inv.expiresAt).getTime()<=Date.now()||(inv.uses||0)>=(inv.maxUses||20)||(inv.usedBy||[]).includes(_comm.uid);
+    if(expired&&!already){fail(EXPIRED);return;}
+    if(!already){
+      const writes=[
+        {update:{name:fbDocName('communities/'+cid),fields:fbFieldsEnc({memberUids:[...(comm.memberUids||[]),_comm.uid],lastJoin:{uid:_comm.uid,token:token}})},updateMask:{fieldPaths:['memberUids','lastJoin']}},
+        {update:{name:fbDocName('invites/'+token),fields:fbFieldsEnc({uses:(inv.uses||0)+1,usedBy:[...(inv.usedBy||[]),_comm.uid]})},updateMask:{fieldPaths:['uses','usedBy']}}
+      ];
+      const res=await fbCommit(writes);
+      if(!res.ok){fail(EXPIRED);return;}
+      comm.memberUids=[...(comm.memberUids||[]),_comm.uid];
     }
-    if(!_comm.communities.find(x=>x._id===cid)) _comm.communities=[comm,..._comm.communities];
+    const ix=_comm.communities.findIndex(x=>x._id===cid);
+    if(ix>=0)_comm.communities[ix]=comm; else _comm.communities=[comm,..._comm.communities];
     await addCommunityToMyProfile(cid);
-    if(msg)msg.textContent='✅ انضميت لمجتمع «'+comm.name+'»';
+    fail('✅ انضميت لمجتمع «'+comm.name+'»');
     renderCommunitiesList();
     try{history.replaceState(null,'','#community');}catch(e){}
     openPrivateChat(cid);
@@ -997,12 +1076,17 @@ async function initCommunity(){
   _comm.uid=auth.uid;
   _comm.profile=await ensurePublicProfile(auth.uid);
   if(!_comm.profile){ renderCommunityGate(true); return false; }
+  await ensureShortId(auth.uid,_comm.profile.shortId);
+  _comm.mod=await ensureCommunityUser();
+  await loadModConfig();
+  if(_comm.mod&&_comm.mod.banned){renderBannedGate();return false;}
   _comm.main=await ensureMainCommunity(auth.uid);
   _comm.communities=[]; _comm.invites=[];
   for(const cid of ((_comm.profile&&_comm.profile.communityIds)||[])){
     const g=await fbRest('GET','communities/'+cid);
     if(g.ok&&g.j&&g.j.fields){const cc=fbDecodeDoc(g.j); cc._id=cid; if(cc.isPrivate===true&&cid!=='main'&&(cc.memberUids||[]).includes(_comm.uid)) _comm.communities.push(cc);}
   }
+  for(const cc of _comm.communities){ if(cc.ownerUid===_comm.uid&&!cc.inviteToken){ try{await setCommunityInviteToken(cc);}catch(e){} } }
   try{
     const inv=await fbRest('GET','communityInvites/'+_comm.uid+'/items?pageSize=50');
     const invDocs=(inv.ok&&inv.j&&inv.j.documents)?inv.j.documents:[];
@@ -1022,10 +1106,11 @@ async function initCommunity(){
         <label for="commDisplayName" style="font-weight:800">اسمك في المجتمع</label>
         <input id="commDisplayName" type="text" value="${esc(_comm.profile.displayName||'')}" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-top:6px">
         <div class="comm-profile-action"><button class="btn btn-ghost btn-small" type="button" id="commSaveProfile">حفظ بياناتي</button><span class="chip chip-test" dir="ltr">ID: ${esc(_comm.profile.shortId||'')}</span><button class="btn btn-ghost btn-small" type="button" data-copy-comm="${esc(_comm.profile.shortId||'')}">نسخ الـID</button></div>
-        <p class="comm-note">ابعت الـID ده لصحابك عشان يضيفوك في مجتمعاتهم الخاصة، أو ابحث عنهم بنفس الـID من مجتمعك.</p>
+        <p class="comm-note">ابعت الـID ده لصحابك عشان يضيفوك في مجتمعاتهم الخاصة، أو ضيفهم بنفس الـID من مجتمعك. الرسائل بتتراجع آليًا، والرسائل المخالفة بتتحفظ للمراجعة.</p>
       </div>
     </div>
     <div id="commJoinMsg" style="font-weight:800;color:var(--green);margin-bottom:8px"></div>
+    <div id="commModBanner"></div>
     <div class="comm-tabs">
       <button class="btn on" type="button" data-comm-tab="main">💬 المجتمع العام</button>
       <button class="btn btn-ghost" type="button" data-comm-tab="private">🔒 مجتمعاتي الخاصة</button>
@@ -1036,14 +1121,14 @@ async function initCommunity(){
         <form id="commFormMain" class="note-form comm-form">
           <div id="replyLabelMain" class="reply-label"></div>
           <label for="commTextMain">رسالة جديدة للمجتمع</label>
-          <textarea id="commTextMain" rows="3" placeholder="اكتب سؤالك أو معلومتك هنا... مثال: لو العينة hemolyzed والبوتاسيوم عالي، بتعملوا ايه في معملكم؟"></textarea>
+          <textarea id="commTextMain" rows="3" maxlength="1000" placeholder="اكتب سؤالك أو معلومتك هنا... مثال: لو العينة hemolyzed والبوتاسيوم عالي، بتعملوا ايه في معملكم؟"></textarea><div class="comm-char-count" id="commCountMain">0/1000</div>
           <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn-send-comm" type="submit">نشر في المجتمع</button><button class="btn-refresh-comm" type="button" data-refresh-comm>⟳ تحديث الرسائل</button></div>
         </form>
       </div>
     </div>
     <div id="commPrivatePanel" hidden>
       <div id="commListWrap">
-        <form id="commCreateForm" class="comm-create"><h2>🔒 إنشاء مجتمع خاص</h2><label for="commNewName">اسم المجتمع</label><input id="commNewName" type="text" placeholder="مثال: فريق مناوبة السبت" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-top:6px"><div style="margin-top:10px"><button class="btn" type="submit">＋ إنشاء المجتمع</button></div><p class="note-date" style="margin-top:8px">بعد الإنشاء انسخ «لينك الدعوة» وابعه للي عايزهم، أو ضيفهم بالـID أو الاسم. محدش غير الأعضاء هيشوف رسائله.</p></form>
+        <form id="commCreateForm" class="comm-create"><h2>🔒 إنشاء مجتمع خاص</h2><label for="commNewName">اسم المجتمع</label><input id="commNewName" type="text" placeholder="مثال: فريق مناوبة السبت" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-top:6px"><div style="margin-top:10px"><button class="btn" type="submit">＋ إنشاء المجتمع</button></div><p class="note-date" style="margin-top:8px">بعد الإنشاء انسخ «لينك الدعوة» وابعه للي عايزهم، أو ضيفهم بالـID الكامل <span dir="ltr">LM-XXXXXX</span>. محدش غير الأعضاء هيشوف رسائله.</p></form>
         <div id="myCommunitiesList"></div>
       </div>
       <div id="privateChatWrap" hidden>
@@ -1053,7 +1138,7 @@ async function initCommunity(){
           <form id="commFormPriv" class="note-form comm-form">
             <div id="replyLabelPriv" class="reply-label"></div>
             <label for="commTextPriv">رسالة في المجتمع الخاص</label>
-            <textarea id="commTextPriv" rows="3" placeholder="اكتب رسالتك لأعضاء المجتمع..."></textarea>
+            <textarea id="commTextPriv" rows="3" maxlength="1000" placeholder="اكتب رسالتك لأعضاء المجتمع..."></textarea><div class="comm-char-count" id="commCountPriv">0/1000</div>
             <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn-send-comm" type="submit">نشر</button><button class="btn-refresh-comm" type="button" data-refresh-comm>⟳ تحديث</button></div>
           </form>
         </div>
@@ -1061,23 +1146,129 @@ async function initCommunity(){
     </div>`;
   document.getElementById('commSaveProfile').addEventListener('click',async()=>{
     const nm=document.getElementById('commDisplayName').value.trim()||_comm.profile.displayName;
+    const jmsg=document.getElementById('commJoinMsg');
+    if(nm.length<2||nm.length>40){if(jmsg){jmsg.style.color='#b42318';jmsg.textContent='الاسم من حرفين لـ40 حرف.';}return;}
+    if(window.LMFilter&&LMFilter.hit(nm,_filterPrepared())){if(jmsg){jmsg.style.color='#b42318';jmsg.textContent='الاسم فيه لفظ غير مسموح — اختار اسم تاني.';}return;}
     const data=Object.assign({},_comm.profile,{displayName:nm,anonymousDefault:false,updatedAt:new Date().toISOString()});
     const r=await fbRest('PATCH','publicProfiles/'+_comm.uid,{fields:fbFieldsEnc(data)});
-    if(r.ok)_comm.profile=data;
+    if(r.ok){
+      _comm.profile=data;
+      if(_comm.mod){const mf={displayName:nm,updatedAt:fbTs(new Date().toISOString())};const mr=await fbRest('PATCH','communityUsers/'+_comm.uid+'?updateMask=displayName,updatedAt',{fields:fbFieldsEnc(mf)});if(mr.ok)_comm.mod.displayName=nm;}
+      if(jmsg){jmsg.style.color='var(--green)';jmsg.textContent='اتحفظ اسمك في المجتمع ✓';}
+    }else if(jmsg){jmsg.style.color='#b42318';jmsg.textContent='تعذّر حفظ الاسم دلوقتي — جرّب تاني.';}
   });
   document.getElementById('commFormMain').addEventListener('submit',e=>{e.preventDefault();postCommunityMessage('main');});
   document.getElementById('commFormPriv').addEventListener('submit',e=>{e.preventDefault();postCommunityMessage(_comm.current);});
   document.getElementById('commCreateForm').addEventListener('submit',async e=>{e.preventDefault();await createPrivateCommunity(document.getElementById('commNewName').value);document.getElementById('commNewName').value='';});
   renderCommunitiesList();
-  await loadCommunityMessages('main');
-  window.__chatTimer=setInterval(()=>{if(location.hash.startsWith('#community'))loadCommunityMessages(_comm.current);},20000);
+  ['commTextMain','commTextPriv'].forEach(id=>{const t=document.getElementById(id);if(t)t.addEventListener('input',updateCharCounts);});
+  updateCharCounts();
+  if(_comm.mod&&_comm.mod.blockedUntil&&new Date(_comm.mod.blockedUntil).getTime()>Date.now()){showBlockBanner(_comm.mod.blockedUntil);}
+  await loadCommunityMessages('main',{full:true});
+  bindVisibilityOnce();
+  startCommPolling();
   const joinParam=parseQuery().get('join');
   if(joinParam) await handleJoinLink(joinParam);
   return true;
 }
+async function renderCommunityAdmin(){
+  document.title='إدارة المجتمع | LabMaster';
+  if(!isSiteOwner()){renderHome();setActiveNav('');return;}
+  const auth=await ensureCommunityAuth();
+  if(!auth.ok){renderHome();setActiveNav('');return;}
+  _comm.uid=auth.uid;
+  $app.innerHTML=`<section class="section"><div class="container"><div class="section-head comm-header"><h2 class="comm-title">🛡 إدارة <span>المجتمع</span></h2><p class="comm-subtitle">البلاغات المفتوحة والمحظورون وقائمة الألفاظ الممنوعة</p></div><div id="adminApp"><div class="block empty">جارٍ التحميل...</div></div></div></section>`;
+  setActiveNav('community');
+  await loadAdminAll();
+}
+async function loadAdminAll(){
+  const el=document.getElementById('adminApp'); if(!el)return;
+  await loadModConfig();
+  let reps=[];
+  const rq=await fbRunQueryAt('',{from:[{collectionId:'reports'}],where:fbWhereEq('status','open'),orderBy:[{field:{fieldPath:'createdAt'},direction:'DESCENDING'}],limit:50});
+  if(rq.ok)reps=rq.docs||[];
+  else{const rq2=await fbRunQueryAt('',{from:[{collectionId:'reports'}],where:fbWhereEq('status','open'),limit:50});reps=rq2.docs||[];}
+  for(const rep of reps){
+    try{const gm=await fbRest('GET','communities/'+rep.cid+'/messages/'+rep.messageId); rep._msg=(gm.ok&&gm.j&&gm.j.fields)?fbDecodeDoc(gm.j):null;}catch(e){rep._msg=null;}
+  }
+  _adminReports=reps;
+  const banned=await fbRunQuery('communityUsers',fbWhereEq('banned',true),50);
+  const blocked=await fbRunQuery('communityUsers',{fieldFilter:{field:{fieldPath:'blockedUntil'},op:'GREATER_THAN',value:fbTs(new Date().toISOString())}},50);
+  const byId={}; [...banned,...blocked].forEach(u=>{byId[u._id]=u;});
+  _adminUsers=Object.values(byId);
+  const words=(_modConfig&&_modConfig.words&&_modConfig.words.ar)?_modConfig.words:(window.LM_WORDS||{ar:[],latin:[],allow:[]});
+  const repHTML=reps.length?reps.map(rep=>{
+    const reasonNames={profanity:'لفظ غير لائق',spam:'سبام',harassment:'مضايقة','bad-medical-advice':'معلومة طبية خطرة',other:'أخرى'};
+    return `<div class="block comm-card admin-row"><div><strong>${esc(rep._msg?rep._msg.authorName||'عضو':'؟')}</strong> <span class="note-date">${esc(fmtDateTime(rep._msg?rep._msg.createdAt:rep.createdAt))} · ${esc(reasonNames[rep.reason]||rep.reason||'')}</span></div><p class="chat-text">${rep._msg?esc(rep._msg.body):'<span class="chat-removed">الرسالة اتحذفت أصلًا أو مش متاحة</span>'}</p><div class="note-actions" style="margin-top:8px">${rep._msg?`<button class="btn btn-small danger" type="button" data-admin-rep-del="${rep._id}">حذف الرسالة</button>`:''}<button class="btn btn-ghost btn-small" type="button" data-admin-rep-close="${rep._id}">تجاهل البلاغ</button><button class="btn btn-ghost btn-small danger" type="button" data-admin-rep-ban="${rep._id}">حظر الكاتب</button></div></div>`;
+  }).join(''):'<div class="block empty">مفيش بلاغات مفتوحة دلوقتي ✓</div>';
+  const userHTML=_adminUsers.length?_adminUsers.map(u=>`<div class="block comm-card admin-row"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><strong>${esc(u.displayName||'عضو')}</strong><div class="note-date" dir="ltr" style="text-align:right">${esc(u.email||'')} · strikes: ${u.strikes||0}${u.banned?' · محظور نهائيًا':''}${u.blockedUntil?(' · لحد '+esc(fmtDateTime(u.blockedUntil))):''}</div></div><div class="note-actions" style="margin-top:0"><button class="btn btn-small" type="button" data-admin-unblock="${u._id}">فك الحظر</button>${u.email?`<button class="btn btn-ghost btn-small" type="button" data-admin-unban="${esc(u.email)}">رفع الحظر عن الإيميل</button>`:''}</div></div></div>`).join(''):'<div class="block empty">مفيش حد محظور أو موقوف دلوقتي.</div>';
+  const lines=a=>(a||[]).join('\n');
+  el.innerHTML=`
+    <div class="comm-card"><h2>🚩 البلاغات المفتوحة</h2>${repHTML}</div>
+    <div class="comm-card"><h2>⛔ المحظورون والموقوفون</h2>${userHTML}</div>
+    <form id="adminWordsForm" class="comm-card community-form-card">
+      <h2>📝 قائمة الألفاظ الممنوعة</h2>
+      <p class="comm-note">كل سطر كلمة. قائمة «المسموح» بتتشال من الرسالة قبل الفحص (مصطلحات طبية زي السائل المنوي). الحفظ بيسري فورًا من غير إعادة نشر.</p>
+      <label style="font-weight:800" for="adminWordsAr">عربي</label><textarea id="adminWordsAr" rows="6" class="admin-words">${esc(lines(words.ar))}</textarea>
+      <label style="font-weight:800" for="adminWordsLatin">لاتيني / فرانكو</label><textarea id="adminWordsLatin" rows="5" class="admin-words">${esc(lines(words.latin))}</textarea>
+      <label style="font-weight:800" for="adminWordsAllow">مسموح (استثناءات)</label><textarea id="adminWordsAllow" rows="4" class="admin-words">${esc(lines(words.allow))}</textarea>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit">حفظ القائمة</button></div>
+      <p id="adminWordsMsg" style="font-weight:800;color:var(--teal);margin-top:8px"></p>
+      <div style="margin-top:14px;border-top:1px solid var(--comm-border);padding-top:12px">
+        <label style="font-weight:800" for="adminTrialText">جرّب جملة</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="adminTrialText" type="text" placeholder="اكتب جملة للتجربة..." style="flex:1;min-width:220px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit"><button class="btn btn-ghost" type="button" id="adminTrialBtn">جرّب</button><span id="adminTrialResult" style="font-weight:900;align-self:center"></span></div>
+      </div>
+    </form>
+    <p class="comm-note" style="text-align:center">طلبات حذف بيانات الأعضاء: <span dir="ltr">publicProfiles</span> و<span dir="ltr">communityUsers</span> ورسائل العضو و<span dir="ltr">bans</span>.</p>`;
+  const form=document.getElementById('adminWordsForm');
+  if(form)form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const split=id=>{const t=document.getElementById(id);return t?t.value.split('\n').map(s=>s.trim()).filter(Boolean):[];};
+    const words2={ar:split('adminWordsAr'),latin:split('adminWordsLatin'),allow:split('adminWordsAllow')};
+    const fields={words:words2,updatedAt:fbTs(new Date().toISOString()),version:2};
+    const r=await fbRest('PATCH','config/moderation?updateMask=words,updatedAt,version',{fields:fbFieldsEnc(fields)});
+    const m=document.getElementById('adminWordsMsg');
+    if(r.ok){_filterPrep=null;await loadModConfig();if(m)m.textContent='اتحفظت القائمة ✓ وهتتطبق على الرسائل الجديدة فورًا.';}
+    else if(m)m.textContent='تعذّر الحفظ دلوقتي — جرّب تاني.';
+  });
+  const tb=document.getElementById('adminTrialBtn');
+  if(tb)tb.addEventListener('click',()=>{
+    const split=id=>{const t=document.getElementById(id);return t?t.value.split('\n').map(s=>s.trim()).filter(Boolean):[];};
+    const txt=(document.getElementById('adminTrialText')||{}).value||'';
+    const hit=window.LMFilter?LMFilter.hit(txt,LMFilter.prepare({ar:split('adminWordsAr'),latin:split('adminWordsLatin'),allow:split('adminWordsAllow')})):null;
+    const out=document.getElementById('adminTrialResult');
+    if(out){out.textContent=hit?'ممنوع':'مسموح';out.style.color=hit?'#b42318':'#008069';}
+  });
+}
+async function adminCloseReport(rep,deleteMsg){
+  if(!rep)return;
+  if(deleteMsg){try{await fbRest('DELETE','communities/'+rep.cid+'/messages/'+rep.messageId);}catch(e){}}
+  const fields={status:'closed',resolvedAt:fbTs(new Date().toISOString()),resolvedBy:_comm.uid};
+  await fbRest('PATCH','reports/'+rep._id+'?updateMask=status,resolvedAt,resolvedBy',{fields:fbFieldsEnc(fields)});
+  await loadAdminAll();
+}
+async function adminBanUser(uid){
+  const g=await fbRest('GET','communityUsers/'+uid);
+  if(!g.ok||!g.j||!g.j.fields)return;
+  const mod=fbDecodeDoc(g.j); const nowIso=new Date().toISOString();
+  const fields={banned:true,bannedAt:fbTs(nowIso),banReason:'admin',blockedUntil:null,updatedAt:fbTs(nowIso),strikes:(mod.strikes||0)};
+  await fbRest('PATCH','communityUsers/'+uid+'?updateMask=banned,bannedAt,banReason,blockedUntil,updatedAt,strikes',{fields:fbFieldsEnc(fields)});
+  const email=String(mod.email||'').toLowerCase();
+  if(email){await fbRest('POST','bans?documentId='+encodeURIComponent(email),{fields:fbFieldsEnc({email:email,uid:uid,offenseCount:mod.strikes||0,firstBannedAt:fbTs(nowIso),reason:'admin'})});}
+}
+async function adminUnblock(uid){
+  const fields={banned:false,bannedAt:null,banReason:'',blockedUntil:null,strikes:0,updatedAt:fbTs(new Date().toISOString())};
+  await fbRest('PATCH','communityUsers/'+uid+'?updateMask=banned,bannedAt,banReason,blockedUntil,strikes,updatedAt',{fields:fbFieldsEnc(fields)});
+}
+async function adminUnbanEmail(email){
+  const em=String(email||'').toLowerCase(); if(!em)return;
+  try{await fbRest('DELETE','bans/'+encodeURIComponent(em));}catch(e){}
+  const us=await fbRunQuery('communityUsers',fbWhereEq('email',em),5);
+  for(const u of us){await adminUnblock(u._id);}
+}
 function renderCommunity(){
   document.title='المجتمع | LabMaster';
-  _comm={uid:null,profile:null,main:null,current:'main',replyTo:null,editing:null,communities:[],messages:[]};
+  _comm={uid:null,profile:null,main:null,current:'main',replyTo:null,editing:null,communities:[],messages:[],mod:null,loadedCid:null,invites:[]};
   const pr=currentProfile();
   $app.innerHTML=`<section class="section"><div class="container community-app"><div class="section-head comm-header"><h2 class="comm-title">💬 مجتمع <span>LabMaster</span></h2><p class="comm-subtitle">اسأل، شارك معلومة من شغلك، ورد على زملائك باسمك مباشرة. واعمل مجتمعك الخاص وادعُ فيه اللي تختاره.</p></div><div id="communityApp"><div class="block empty">جارٍ تجهيز المجتمع...</div></div></div></section>`;
   if(!pr){ renderCommunityGate(false); return; }
@@ -1782,6 +1973,7 @@ function router(){
   else if(page==='results'){renderResults();setActiveNav('results');}
   else if(page==='myhub'){renderMyHub();setActiveNav('myhub');}
   else if(page==='community'){renderCommunity();setActiveNav('community');}
+  else if(page==='community-admin'){renderCommunityAdmin();}
   else if(page==='sources'){renderSources();setActiveNav('');}
   else{renderHome();setActiveNav('home');}
   const _h=document.querySelector('#app h1, #app h2');
@@ -1828,14 +2020,21 @@ document.addEventListener('click',async e=>{
   const ctab=e.target.closest('[data-comm-tab]'); if(ctab){switchCommTab(ctab.dataset.commTab); return;}
   const crep=e.target.closest('[data-reply]'); if(crep){_comm.replyTo=crep.dataset.reply; updateReplyLabels(); const ta=document.getElementById(_comm.current==='main'?'commTextMain':'commTextPriv'); if(ta){ta.focus(); ta.scrollIntoView({block:'center'});} return;}
   if(e.target.closest('[data-reply-cancel]')){_comm.replyTo=null; updateReplyLabels(); return;}
-  const cmdel=e.target.closest('[data-msg-del]'); if(cmdel){ if(confirm('حذف الرسالة دي؟')){await fbRest('DELETE','communities/'+_comm.current+'/messages/'+cmdel.dataset.msgDel); await loadCommunityMessages(_comm.current);} return;}
+  const cmdel=e.target.closest('[data-msg-del]'); if(cmdel){ if(confirm('حذف الرسالة دي؟')){await fbRest('DELETE','communities/'+_comm.current+'/messages/'+cmdel.dataset.msgDel); await loadCommunityMessages(_comm.current,{full:true});} return;}
+  const crepMsg=e.target.closest('[data-msg-report]'); if(crepMsg){reportMessage(crepMsg.dataset.msgReport); return;}
   const cmed=e.target.closest('[data-msg-edit]'); if(cmed){_comm.editing=cmed.dataset.msgEdit; await loadCommunityMessages(_comm.current); const tt=document.getElementById('editMsgText'); if(tt){tt.focus(); tt.setSelectionRange(tt.value.length,tt.value.length);} return;}
-  const cmsv=e.target.closest('[data-msg-save]'); if(cmsv){const id=cmsv.dataset.msgSave; const tt=document.getElementById('editMsgText'); const cur=_comm.messages.find(m=>m._id===id); if(tt&&cur&&(tt.value.trim())){const data=Object.assign({},cur); delete data._id; data.body=tt.value.trim(); data.updatedAt=new Date().toISOString(); await fbRest('PATCH','communities/'+_comm.current+'/messages/'+id,{fields:fbFieldsEnc(data)});} _comm.editing=null; await loadCommunityMessages(_comm.current); return;}
+  const cmsv=e.target.closest('[data-msg-save]'); if(cmsv){const id=cmsv.dataset.msgSave; const tt=document.getElementById('editMsgText'); const cur=_comm.messages.find(m=>m._id===id); if(tt&&cur&&(tt.value.trim())){const nt=tt.value.trim(); if(nt.length>1000){commError('الرسالة طويلة — الحد 1000 حرف.');return;} if(window.LMFilter&&LMFilter.hit(nt,_filterPrepared())){commError('الرسالة فيها لفظ غير مسموح في المجتمع. عدّلها وجرّب تاني.');return;} const data=Object.assign({},cur); delete data._id; data.body=nt; data.updatedAt=new Date().toISOString(); const rr=await fbRest('PATCH','communities/'+_comm.current+'/messages/'+id+'?updateMask=body,updatedAt',{fields:fbFieldsEnc({body:nt,updatedAt:data.updatedAt})}); if(!rr.ok){commError('تعذّر حفظ التعديل دلوقتي — جرّب تاني.');return;}} _comm.editing=null; await loadCommunityMessages(_comm.current,{full:true}); return;}
   if(e.target.closest('[data-msg-cancel]')){_comm.editing=null; loadCommunityMessages(_comm.current); return;}
-  if(e.target.closest('[data-refresh-comm]')){loadCommunityMessages(_comm.current); return;}
+  if(e.target.closest('[data-refresh-comm]')){loadCommunityMessages(_comm.current,{full:true}); return;}
   const copen=e.target.closest('[data-comm-open]'); if(copen){openPrivateChat(copen.dataset.commOpen); return;}
   if(e.target.closest('[data-comm-back]')){const w=document.getElementById('privateChatWrap'); if(w)w.hidden=true; const lw=document.getElementById('commListWrap'); if(lw)lw.hidden=false; _comm.current='main'; return;}
-  const cinv=e.target.closest('[data-copy-invite]'); if(cinv){const c=_comm.communities.find(x=>x._id===cinv.dataset.copyInvite); if(c) copyTextToClipboard(location.origin+location.pathname+'#community?join='+c._id+'.'+c.inviteCode,cinv); return;}
+  const cinv=e.target.closest('[data-copy-invite]'); if(cinv){const c=_comm.communities.find(x=>x._id===cinv.dataset.copyInvite); if(c&&c.inviteToken) copyTextToClipboard(location.origin+location.pathname+'#community?join='+c.inviteToken,cinv); else {const mm=document.getElementById('commJoinMsg'); if(mm)mm.textContent='لينك الدعوة لسه بيجهز — حدّث الصفحة أو دوس «لينك دعوة جديد».';} return;}
+  const cregen=e.target.closest('[data-regen-invite]'); if(cregen){const c=_comm.communities.find(x=>x._id===cregen.dataset.regenInvite); if(c&&isCommunityOwner(c._id)){const tk=await setCommunityInviteToken(c); const mm=document.getElementById('commJoinMsg'); if(mm)mm.textContent=tk?'اتعمل لينك دعوة جديد صالح 7 أيام (20 استخدام) — دوس «نسخ لينك الدعوة».':'تعذّر عمل لينك جديد دلوقتي — جرّب تاني.'; renderCommunitiesList();} return;}
+  const admDel=e.target.closest('[data-admin-rep-del]'); if(admDel){const rep=_adminReports.find(r=>r._id===admDel.dataset.adminRepDel); if(rep&&confirm('حذف الرسالة المُبلَّغ عنها؟')) await adminCloseReport(rep,true); return;}
+  const admClose=e.target.closest('[data-admin-rep-close]'); if(admClose){const rep=_adminReports.find(r=>r._id===admClose.dataset.adminRepClose); if(rep) await adminCloseReport(rep,false); return;}
+  const admBan=e.target.closest('[data-admin-rep-ban]'); if(admBan){const rep=_adminReports.find(r=>r._id===admBan.dataset.adminRepBan); if(rep&&confirm('حظر كاتب الرسالة نهائيًا من المجتمع؟')){await adminBanUser(rep.messageAuthorUid); await adminCloseReport(rep,false);} return;}
+  const admUnblock=e.target.closest('[data-admin-unblock]'); if(admUnblock){await adminUnblock(admUnblock.dataset.adminUnblock); await loadAdminAll(); return;}
+  const admUnban=e.target.closest('[data-admin-unban]'); if(admUnban){await adminUnbanEmail(admUnban.dataset.adminUnban); await loadAdminAll(); return;}
   const ccpy=e.target.closest('[data-copy-comm]'); if(ccpy){copyTextToClipboard(ccpy.dataset.copyComm,ccpy); return;}
   const accInv=e.target.closest('[data-accept-invite]'); if(accInv){const cid=accInv.dataset.acceptInvite; await addCommunityToMyProfile(cid,((_comm.invites||[]).find(x=>x.communityId===cid)||{}).createdAt); try{await fbRest('DELETE','communityInvites/'+_comm.uid+'/items/'+cid);}catch(err){} _comm.invites=(_comm.invites||[]).filter(x=>x.communityId!==cid); renderCommunitiesList(); openPrivateChat(cid); return;}
   const caddm=e.target.closest('[data-add-member]'); if(caddm){await addMemberToCommunity(caddm.dataset.addMember,caddm.dataset.cid); return;}
