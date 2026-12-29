@@ -1113,6 +1113,7 @@ async function initCommunity(){
     </div>
     <div id="commJoinMsg" style="font-weight:800;color:var(--green);margin-bottom:8px"></div>
     <div id="commModBanner"></div>
+    ${isSiteOwner()?'<p style="margin:0 0 10px"><a class="btn btn-ghost btn-small" href="#community-admin">🛡 إدارة المجتمع والبلاغات — ليك إنت بس</a></p>':''}
     <div class="comm-tabs">
       <button class="btn on" type="button" data-comm-tab="main">💬 المجتمع العام</button>
       <button class="btn btn-ghost" type="button" data-comm-tab="private">🔒 مجتمعاتي الخاصة</button>
@@ -1194,6 +1195,10 @@ async function loadAdminAll(){
     try{const gm=await fbRest('GET','communities/'+rep.cid+'/messages/'+rep.messageId); rep._msg=(gm.ok&&gm.j&&gm.j.fields)?fbDecodeDoc(gm.j):null;}catch(e){rep._msg=null;}
   }
   _adminReports=reps;
+  const reportedBy={};
+  for(const rep of reps){const au=rep.messageAuthorUid||'';if(!au)continue;if(!reportedBy[au])reportedBy[au]={uid:au,name:'',count:0,reasons:{},last:'',mod:null};const g=reportedBy[au];g.count++;g.reasons[rep.reason||'other']=1;if(rep._msg&&rep._msg.authorName)g.name=rep._msg.authorName;if(String(rep.createdAt||'')>String(g.last||''))g.last=rep.createdAt;}
+  for(const au of Object.keys(reportedBy)){try{const gm2=await fbRest('GET','communityUsers/'+au);if(gm2.ok&&gm2.j&&gm2.j.fields)reportedBy[au].mod=fbDecodeDoc(gm2.j);}catch(e){}}
+  const reportedList=Object.values(reportedBy).sort((a,b)=>b.count-a.count);
   const banned=await fbRunQuery('communityUsers',fbWhereEq('banned',true),50);
   const blocked=await fbRunQuery('communityUsers',{fieldFilter:{field:{fieldPath:'blockedUntil'},op:'GREATER_THAN',value:fbValEnc(fbTs(new Date().toISOString()))}},50);
   const byId={}; [...banned,...blocked].forEach(u=>{byId[u._id]=u;});
@@ -1203,9 +1208,16 @@ async function loadAdminAll(){
     const reasonNames={profanity:'لفظ غير لائق',spam:'سبام',harassment:'مضايقة','bad-medical-advice':'معلومة طبية خطرة',other:'أخرى'};
     return `<div class="block comm-card admin-row"><div><strong>${esc(rep._msg?rep._msg.authorName||'عضو':'؟')}</strong> <span class="note-date">${esc(fmtDateTime(rep._msg?rep._msg.createdAt:rep.createdAt))} · ${esc(reasonNames[rep.reason]||rep.reason||'')}</span></div><p class="chat-text">${rep._msg?esc(rep._msg.body):'<span class="chat-removed">الرسالة اتحذفت أصلًا أو مش متاحة</span>'}</p><div class="note-actions" style="margin-top:8px">${rep._msg?`<button class="btn btn-small danger" type="button" data-admin-rep-del="${rep._id}">حذف الرسالة</button>`:''}<button class="btn btn-ghost btn-small" type="button" data-admin-rep-close="${rep._id}">تجاهل البلاغ</button><button class="btn btn-ghost btn-small danger" type="button" data-admin-rep-ban="${rep._id}">حظر الكاتب</button></div></div>`;
   }).join(''):'<div class="block empty">مفيش بلاغات مفتوحة دلوقتي ✓</div>';
+  const reportedHTML=reportedList.length?reportedList.map(g=>{
+    const reasonNames={profanity:'لفظ غير لائق',spam:'سبام',harassment:'مضايقة','bad-medical-advice':'معلومة طبية خطرة',other:'أخرى'};
+    const reasons=Object.keys(g.reasons).map(r=>reasonNames[r]||r).join('، ');
+    const mod=g.mod||{};
+    return `<div class="block comm-card admin-row"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><strong>${esc(g.name||mod.displayName||'عضو')}</strong><div class="note-date">${esc(mod.email||'')} · بلاغات مفتوحة: ${g.count} · ${esc(reasons)}${mod.banned?' · <strong>محظور حاليًا</strong>':''}${mod.blockedUntil&&new Date(mod.blockedUntil).getTime()>Date.now()?(' · موقوف لحد '+esc(fmtDateTime(mod.blockedUntil))):''}</div></div><div class="note-actions" style="margin-top:0">${mod.banned?`<button class="btn btn-small" type="button" data-admin-unblock="${g.uid}">فك الحظر</button>`:`<button class="btn btn-small danger" type="button" data-admin-user-ban="${g.uid}">حظر العضو نهائيًا</button>`}</div></div></div>`;
+  }).join(''):'<div class="block empty">مفيش أعضاء مُبلَّغ عنهم دلوقتي.</div>';
   const userHTML=_adminUsers.length?_adminUsers.map(u=>`<div class="block comm-card admin-row"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><strong>${esc(u.displayName||'عضو')}</strong><div class="note-date" dir="ltr" style="text-align:right">${esc(u.email||'')} · strikes: ${u.strikes||0}${u.banned?' · محظور نهائيًا':''}${u.blockedUntil?(' · لحد '+esc(fmtDateTime(u.blockedUntil))):''}</div></div><div class="note-actions" style="margin-top:0"><button class="btn btn-small" type="button" data-admin-unblock="${u._id}">فك الحظر</button>${u.email?`<button class="btn btn-ghost btn-small" type="button" data-admin-unban="${esc(u.email)}">رفع الحظر عن الإيميل</button>`:''}</div></div></div>`).join(''):'<div class="block empty">مفيش حد محظور أو موقوف دلوقتي.</div>';
   const lines=a=>(a||[]).join('\n');
   el.innerHTML=`
+    <div class="comm-card"><h2>👥 الأعضاء المُبلَّغ عنهم</h2><p class="comm-note">دول الناس اللي اتعمل لهم بلاغات مفتوحة — راجع رسائلهم تحت واقرر تحظرهم ولا لأ. القسم ده ظاهر لإيميلك بس.</p>${reportedHTML}</div>
     <div class="comm-card"><h2>🚩 البلاغات المفتوحة</h2>${repHTML}</div>
     <div class="comm-card"><h2>⛔ المحظورون والموقوفون</h2>${userHTML}</div>
     <form id="adminWordsForm" class="comm-card community-form-card">
@@ -2035,6 +2047,7 @@ document.addEventListener('click',async e=>{
   const admDel=e.target.closest('[data-admin-rep-del]'); if(admDel){const rep=_adminReports.find(r=>r._id===admDel.dataset.adminRepDel); if(rep&&confirm('حذف الرسالة المُبلَّغ عنها؟')) await adminCloseReport(rep,true); return;}
   const admClose=e.target.closest('[data-admin-rep-close]'); if(admClose){const rep=_adminReports.find(r=>r._id===admClose.dataset.adminRepClose); if(rep) await adminCloseReport(rep,false); return;}
   const admBan=e.target.closest('[data-admin-rep-ban]'); if(admBan){const rep=_adminReports.find(r=>r._id===admBan.dataset.adminRepBan); if(rep&&confirm('حظر كاتب الرسالة نهائيًا من المجتمع؟')){await adminBanUser(rep.messageAuthorUid); await adminCloseReport(rep,false);} return;}
+  const admUBan=e.target.closest('[data-admin-user-ban]'); if(admUBan){ if(confirm('حظر العضو ده نهائيًا من المجتمع؟')){await adminBanUser(admUBan.dataset.adminUserBan); await loadAdminAll();} return;}
   const admUnblock=e.target.closest('[data-admin-unblock]'); if(admUnblock){await adminUnblock(admUnblock.dataset.adminUnblock); await loadAdminAll(); return;}
   const admUnban=e.target.closest('[data-admin-unban]'); if(admUnban){await adminUnbanEmail(admUnban.dataset.adminUnban); await loadAdminAll(); return;}
   const ccpy=e.target.closest('[data-copy-comm]'); if(ccpy){copyTextToClipboard(ccpy.dataset.copyComm,ccpy); return;}
