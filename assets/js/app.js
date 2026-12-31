@@ -1969,6 +1969,8 @@ function bindReveals(){
 
 /* ================= ROUTER ================= */
 function setActiveNav(key){document.querySelectorAll('[data-nav]').forEach(a=>{const on=a.dataset.nav===key;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
+let _gaFirstRoute=true;
+function trackRouteView(){try{if(!window.gtag)return;if(_gaFirstRoute){_gaFirstRoute=false;return;}gtag('event','page_view',{page_location:location.href,page_title:document.title});}catch(e){}}
 function router(){
   if(window.__chatTimer){clearInterval(window.__chatTimer);window.__chatTimer=null;}
   const h=location.hash.replace(/^#/,'')||'home';
@@ -1992,6 +1994,7 @@ function router(){
   else{renderHome();setActiveNav('home');}
   const _h=document.querySelector('#app h1, #app h2');
   if(_h){_h.setAttribute('tabindex','-1');_h.focus({preventScroll:true});}
+  trackRouteView();
   bindReveals();
 }
 document.getElementById('menuBtn').addEventListener('click',()=>{const navEl=document.getElementById('mainNav');const open=navEl.classList.toggle('open');document.getElementById('menuBtn').setAttribute('aria-expanded',String(open));});
