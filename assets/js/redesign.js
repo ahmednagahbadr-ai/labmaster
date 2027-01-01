@@ -137,3 +137,139 @@
   var app=document.getElementById('app');
   if(app) new MutationObserver(function(){clean(app);}).observe(app,{childList:true});
 })();
+
+/* v3: interior development — progressive enhancements per section */
+(function(){
+  'use strict';
+  var app = document.getElementById('app');
+  if(!app) return;
+  function route(){ return (location.hash.replace(/^#/,'')||'home').split('?')[0].split('/')[0]; }
+  function el(tag, cls, html){ var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e; }
+
+  function detailToc(){
+    if(route()!=='test' || app.querySelector('.lm-toc')) return;
+    var hero = app.querySelector('.detail-hero');
+    var heads = app.querySelectorAll('.block > h2, .notes-box > h2, .warn-box > h2');
+    if(!hero || heads.length<3) return;
+    var toc = el('nav','lm-toc'); toc.setAttribute('aria-label','فهرس أقسام التحليل');
+    heads.forEach(function(h,i){
+      if(!h.id) h.id = 'lm-sec-' + i;
+      var a = el('a','',h.textContent.replace(/^[^\u0600-\u06FFA-Za-z0-9]+/,'').trim());
+      a.href = '#' + h.id;
+      a.addEventListener('click', function(ev){ ev.preventDefault(); h.scrollIntoView({behavior:'smooth',block:'start'}); });
+      toc.appendChild(a);
+    });
+    var section = app.querySelector('.section .container');
+    if(section) section.insertBefore(toc, section.firstChild);
+  }
+
+  function conditionsCats(){
+    if(route()!=='conditions') return;
+    app.querySelectorAll('#cgrid .card:not(.lm-cond)').forEach(function(card){
+      card.classList.add('lm-cond');
+      var t = card.textContent;
+      var cat = /صيام|امتناع|أكل|شرب/.test(t) ? ['fasting','صيام وامتناع']
+        : /بول|سائل|عينة|تجميع|24 ساعة/.test(t) ? ['sample','جمع عينة']
+        : /صباح|توقيت|أيام|دورة|قبل|بعد/.test(t) ? ['timing','توقيت'] : ['general','شرط عام'];
+      card.dataset.cat = cat[0];
+      card.appendChild(el('span','lm-cat',cat[1]));
+    });
+  }
+
+  function abbrCopy(){
+    if(route()!=='abbreviations') return;
+    var table = app.querySelector('table.tbl');
+    if(table && table.parentElement && !table.parentElement.classList.contains('lm-abbr-wrap')){
+      table.parentElement.classList.add('lm-abbr-wrap');
+      table.parentElement.removeAttribute('style');
+    }
+    app.querySelectorAll('#abody tr:not([data-lm-copy])').forEach(function(row){
+      row.dataset.lmCopy = '1';
+      var first = row.querySelector('td');
+      if(!first || row.querySelector('.empty')) return;
+      var abbr = first.textContent.trim();
+      var btn = el('button','lm-copy-abbr','نسخ'); btn.type='button';
+      btn.setAttribute('aria-label','نسخ الاختصار ' + abbr);
+      btn.addEventListener('click', function(){
+        var done = function(){ btn.textContent='تم ✓'; setTimeout(function(){btn.textContent='نسخ';},1600); };
+        if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(abbr).then(done, done);
+        else done();
+      });
+      first.appendChild(document.createTextNode(' ')); first.appendChild(btn);
+    });
+  }
+
+  function videosSearch(){
+    if(route()!=='videos') return;
+    var grid = document.getElementById('vgrid');
+    var btns = document.getElementById('vBtns');
+    if(!grid || !btns || app.querySelector('.lm-vtools')) return;
+    var tools = el('div','lm-vtools');
+    var input = el('input','lm-vsearch'); input.type='search';
+    input.placeholder = 'ابحث في الفيديوهات… سحب، CBC، ميكروسكوب';
+    input.setAttribute('aria-label','بحث في مكتبة الفيديوهات');
+    var count = el('span','count-note','');
+    tools.appendChild(input); tools.appendChild(count);
+    btns.insertAdjacentElement('afterend', tools);
+    function apply(){
+      var q = input.value.trim().toLowerCase(), shown = 0;
+      grid.querySelectorAll(':scope > div').forEach(function(item){
+        var hit = !q || item.textContent.toLowerCase().indexOf(q) !== -1;
+        item.style.display = hit ? '' : 'none';
+        if(hit) shown++;
+      });
+      count.textContent = shown + ' فيديو';
+      var empty = grid.querySelector('.lm-vempty');
+      if(!shown && !empty) grid.appendChild(el('div','empty lm-vempty','لا فيديوهات مطابقة لبحثك في هذا التصنيف — جرّب كلمة أخرى أو اختر «الكل».'));
+      if(shown && empty) empty.remove();
+    }
+    input.addEventListener('input', apply);
+    btns.addEventListener('click', function(){ setTimeout(apply, 30); });
+    apply();
+  }
+
+  function findingsSummary(){
+    if(route()!=='results') return;
+    var out = document.getElementById('anOut');
+    if(!out || out.querySelector('.lm-find-summary')) return;
+    var items = out.querySelectorAll('.finding');
+    if(!items.length) return;
+    var crit=0, warn=0, good=0;
+    items.forEach(function(f){
+      if(f.classList.contains('finding-crit')||f.classList.contains('finding-alert')) crit++;
+      else if(f.classList.contains('finding-warn')) warn++;
+      else if(f.classList.contains('finding-good')) good++;
+    });
+    var bar = el('div','lm-find-summary',
+      '<span>كل النتائج: ' + items.length + '</span>' +
+      (crit?'<span>تنبيهات مهمة: ' + crit + '</span>':'') +
+      (warn?'<span>ملاحظات: ' + warn + '</span>':'') +
+      (good?'<span>مطمئنة: ' + good + '</span>':''));
+    out.insertBefore(bar, out.firstChild);
+  }
+
+  function notesSearch(){
+    if(route()!=='myhub') return;
+    var list = app.querySelector('[data-notes-list]');
+    if(!list || app.querySelector('.lm-note-search')) return;
+    var input = el('input','lm-note-search'); input.type='search';
+    input.placeholder = 'ابحث في نوتاتي…';
+    input.setAttribute('aria-label','بحث في النوتات');
+    list.insertAdjacentElement('beforebegin', input);
+    input.addEventListener('input', function(){
+      var q = input.value.trim().toLowerCase();
+      list.querySelectorAll('.note-item').forEach(function(n){
+        n.style.display = (!q || n.textContent.toLowerCase().indexOf(q) !== -1) ? '' : 'none';
+      });
+    });
+  }
+
+  function enhance(){ detailToc(); conditionsCats(); abbrCopy(); videosSearch(); findingsSummary(); notesSearch(); }
+  enhance();
+  var pending=false;
+  new MutationObserver(function(){
+    if(pending) return; pending=true;
+    requestAnimationFrame(function(){ pending=false; enhance(); });
+  }).observe(app,{childList:true,subtree:true});
+  window.addEventListener('hashchange', function(){ setTimeout(enhance, 80); });
+})();
