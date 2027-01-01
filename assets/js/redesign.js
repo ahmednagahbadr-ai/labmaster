@@ -637,3 +637,13 @@
     .observe(panelBody,{childList:true,subtree:true});
   syncAria();
 })();
+
+/* v7: keep the active department chip visible inside the scrollable filter row.
+   Whole-card click is pure CSS (stretched link); the favourite star sits above it. */
+(function(){
+  'use strict';
+  document.addEventListener('click', function(ev){
+    var btn = ev.target.closest && ev.target.closest('#deptBtns button, #vBtns button');
+    if(btn) btn.scrollIntoView({behavior:'smooth', block:'nearest', inline:'center'});
+  });
+})();

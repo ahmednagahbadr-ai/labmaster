@@ -1007,3 +1007,43 @@ body.lm-chat-lock{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   .topbar .head-search{transition:none}
 }
+
+/* ===== v7: compact tests toolbar + whole test card clickable ===== */
+/* All toolbars (tests, conditions, abbreviations, tubes): slim, never eat the cards */
+.toolbar{gap:8px;padding:10px 12px;margin-bottom:16px;border-radius:18px}
+.toolbar input[type=search]{height:42px;border-radius:999px;padding-inline:16px;font-size:14px}
+.toolbar .count-note{padding:4px 11px;font-size:12px}
+.filter-btns{gap:6px}
+.filter-btns button{min-height:40px;padding:6px 13px;font-size:13px;white-space:nowrap;flex:none}
+/* Tests toolbar: search + one horizontally scrollable category row + count */
+.toolbar:has(#deptBtns){display:grid;align-items:center;column-gap:10px;row-gap:8px;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"search count" "filters filters"}
+.toolbar:has(#deptBtns) .search-wrap{grid-area:search;min-width:0!important}
+.toolbar:has(#deptBtns) .count-note{grid-area:count}
+#deptBtns{grid-area:filters;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+  padding:2px 2px 6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+#deptBtns::-webkit-scrollbar{height:5px}
+#deptBtns::-webkit-scrollbar-thumb{background:rgba(11,143,163,.35);border-radius:99px}
+@media(min-width:901px){
+  .toolbar:has(#deptBtns){grid-template-columns:270px minmax(0,1fr) auto;
+    grid-template-areas:"search filters count"}
+  #deptBtns{padding-bottom:2px}
+}
+/* Videos filter row: same slim scrollable treatment */
+#vBtns{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;justify-content:flex-start!important;
+  padding:2px 2px 8px;margin-bottom:12px!important;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+#vBtns::-webkit-scrollbar{height:5px}
+#vBtns::-webkit-scrollbar-thumb{background:rgba(11,143,163,.35);border-radius:99px}
+.lm-vtools{gap:10px;margin-bottom:14px}
+.lm-vsearch{height:44px;font-size:14px}
+/* Whole test card is the link (stretched link); favourite star stays independent */
+.test-card{cursor:pointer}
+.test-card:hover{border-color:rgba(11,143,163,.55);box-shadow:0 22px 44px rgba(7,43,61,.16)}
+.test-card p:last-child a{text-decoration:none}
+.test-card p:last-child a::after{content:'';position:absolute;inset:0;z-index:1;border-radius:inherit}
+.test-card .fav-star{z-index:3;cursor:pointer}
+.test-card:has(>p:last-child a:focus){outline:3px solid var(--lm-teal);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){
+  .test-card{transition:none}
+}
